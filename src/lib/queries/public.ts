@@ -7,7 +7,7 @@ import type {
 
 const FALLBACK_PROFILE: SiteProfile = {
   id: 1,
-  brand_name: "REGAL PHOENIX",
+  brand_name: "DIVINE BASSEY",
   tagline: "An evolving record of ideas, projects, experiences and milestones.",
   hero_intro:
     "A personal digital archive documenting projects, intellectual pursuits, leadership, and milestones as they unfold.",

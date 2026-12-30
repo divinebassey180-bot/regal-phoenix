@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Menu, X } from "lucide-react";
 
 const NAV_LINKS = [
@@ -18,12 +19,24 @@ export function Navbar({ brandName }: { brandName: string }) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#B08D57]/15 bg-[#0B0B0C]/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-3.5">
         <Link
           href="/"
-          className="font-display text-xs font-semibold tracking-[0.26em] text-[#F3EFE6] uppercase transition-colors hover:text-[#E6D5B8]"
+          className="group flex shrink-0 items-center gap-3 transition-colors"
         >
-          {brandName}
+          <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-[#B08D57]/40 bg-[#242426]">
+            <Image
+              src="/images/divine-bassey.png"
+              alt="Divine Bassey"
+              fill
+              priority
+              sizes="36px"
+              className="object-cover object-top"
+            />
+          </div>
+          <span className="font-display text-xs font-semibold tracking-[0.22em] text-[#F3EFE6] uppercase transition-colors group-hover:text-[#E6D5B8]">
+            {brandName}
+          </span>
         </Link>
 
         <nav className="hidden items-center gap-7 md:flex" aria-label="Primary">

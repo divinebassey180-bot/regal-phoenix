@@ -44,7 +44,7 @@ export function AdminSidebar({ userEmail }: { userEmail: string }) {
             href="/admin"
             className="font-display text-xs font-semibold tracking-[0.24em] text-[#F3EFE6] uppercase"
           >
-            REGAL PHOENIX
+            DIVINE BASSEY
           </Link>
           <p className="mt-1 text-[11px] tracking-[0.14em] text-[#B08D57] uppercase">
             Admin Console
@@ -112,7 +112,7 @@ export function AdminSidebar({ userEmail }: { userEmail: string }) {
       <div className="flex items-center justify-between border-b border-[#B08D57]/20 bg-[#0B0B0C] px-5 py-3.5 lg:hidden">
         <div>
           <span className="font-display text-xs font-semibold tracking-[0.22em] text-[#F3EFE6] uppercase">
-            REGAL PHOENIX
+            DIVINE BASSEY
           </span>
           <span className="ml-2 text-[10px] tracking-[0.16em] text-[#B08D57] uppercase">
             Admin

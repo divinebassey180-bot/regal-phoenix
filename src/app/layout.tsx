@@ -5,13 +5,13 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "REGAL PHOENIX — Personal Digital Archive",
-    template: "%s | REGAL PHOENIX",
+    default: "DIVINE BASSEY — Personal Portfolio & Digital Archive",
+    template: "%s | DIVINE BASSEY",
   },
   description:
     "An evolving record of ideas, projects, experiences and milestones.",
   openGraph: {
-    title: "REGAL PHOENIX",
+    title: "DIVINE BASSEY",
     description:
       "An evolving record of ideas, projects, experiences and milestones.",
     type: "website",

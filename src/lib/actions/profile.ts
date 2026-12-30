@@ -23,7 +23,7 @@ export async function updateProfileAction(input: UpdateProfileInput) {
   const { error } = await supabase
     .from("site_profile")
     .update({
-      brand_name: input.brand_name.trim() || "REGAL PHOENIX",
+      brand_name: input.brand_name.trim() || "DIVINE BASSEY",
       tagline: input.tagline.trim(),
       hero_intro: input.hero_intro.trim(),
       about_heading: input.about_heading.trim(),

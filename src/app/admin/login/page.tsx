@@ -73,7 +73,7 @@ export default function AdminLoginPage() {
           </span>
           <div>
             <p className="text-[10px] tracking-[0.24em] text-[#B08D57] uppercase">
-              Regal Phoenix
+              Divine Bassey
             </p>
             <h1 className="font-display text-xl font-medium text-[#F3EFE6]">
               Archive Administration

@@ -31,9 +31,9 @@ export async function generateMetadata({
     title: entry.title,
     description:
       entry.summary ||
-      "Published archive entry from REGAL PHOENIX — Personal Digital Archive.",
+      "Published archive entry from DIVINE BASSEY — Personal Portfolio.",
     openGraph: {
-      title: `${entry.title} | REGAL PHOENIX`,
+      title: `${entry.title} | DIVINE BASSEY`,
       description: entry.summary || undefined,
       images: entry.cover_image_url ? [entry.cover_image_url] : undefined,
       type: "article",
