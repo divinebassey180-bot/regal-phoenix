@@ -39,6 +39,78 @@ export async function updateProfileAction(input: UpdateProfileInput) {
 
   if (error) throw new Error(error.message);
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/profile");
+}
+
+export async function updateProfilePhotoAction(input: {
+  profile_photo_url: string;
+  profile_photo_storage_path: string;
+}): Promise<{ profile_photo_url: string; profile_photo_storage_path: string }> {
+  const { supabase } = await requireAdminAction();
+
+  if (!input.profile_photo_url || !input.profile_photo_storage_path) {
+    throw new Error("Profile photo URL and storage path are required.");
+  }
+
+  const { data: existing } = await supabase
+    .from("site_profile")
+    .select("profile_photo_storage_path")
+    .eq("id", 1)
+    .single();
+
+  const oldPath = existing?.profile_photo_storage_path ?? null;
+
+  const { error } = await supabase
+    .from("site_profile")
+    .update({
+      profile_photo_url: input.profile_photo_url,
+      profile_photo_storage_path: input.profile_photo_storage_path,
+    })
+    .eq("id", 1);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  // Only remove previous storage object after DB update succeeds
+  if (oldPath && oldPath !== input.profile_photo_storage_path) {
+    await supabase.storage.from("portfolio-media").remove([oldPath]);
+  }
+
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/profile");
+
+  return input;
+}
+
+export async function removeProfilePhotoAction(): Promise<void> {
+  const { supabase } = await requireAdminAction();
+
+  const { data: existing } = await supabase
+    .from("site_profile")
+    .select("profile_photo_storage_path")
+    .eq("id", 1)
+    .single();
+
+  const oldPath = existing?.profile_photo_storage_path ?? null;
+
+  const { error } = await supabase
+    .from("site_profile")
+    .update({
+      profile_photo_url: null,
+      profile_photo_storage_path: null,
+    })
+    .eq("id", 1);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (oldPath) {
+    await supabase.storage.from("portfolio-media").remove([oldPath]);
+  }
+
+  revalidatePath("/", "layout");
   revalidatePath("/admin/profile");
 }

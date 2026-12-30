@@ -66,14 +66,11 @@ export function ProfileEditor({ profile }: { profile: SiteProfile }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      <div className="flex flex-col justify-between gap-4 border-b border-[#B08D57]/20 pb-6 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#242426] pb-4 sm:flex-row sm:items-center">
         <div>
-          <p className="text-[11px] font-medium tracking-[0.24em] text-[#B08D57] uppercase">
-            Identity &amp; Correspondence
-          </p>
-          <h1 className="mt-2 font-display text-2xl font-semibold text-[#F3EFE6] sm:text-3xl">
-            Profile &amp; Contact
-          </h1>
+          <h2 className="text-xs font-medium tracking-[0.18em] text-[#B08D57] uppercase">
+            Biography, Roles &amp; Contact Details
+          </h2>
         </div>
         <button
           type="submit"

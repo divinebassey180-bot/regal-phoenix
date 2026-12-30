@@ -58,7 +58,10 @@ export default async function EntryDetailPage({
 
   return (
     <div className="min-h-screen bg-[#0B0B0C] text-[#F3EFE6]">
-      <Navbar brandName={profile.brand_name} />
+      <Navbar
+        brandName={profile.brand_name}
+        profilePhotoUrl={profile.profile_photo_url}
+      />
 
       <main className="mx-auto max-w-4xl px-6 py-16 sm:py-24">
         <Link

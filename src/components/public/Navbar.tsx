@@ -14,7 +14,13 @@ const NAV_LINKS = [
   { href: "/#contact", label: "Contact" },
 ];
 
-export function Navbar({ brandName }: { brandName: string }) {
+export function Navbar({
+  brandName,
+  profilePhotoUrl,
+}: {
+  brandName: string;
+  profilePhotoUrl: string | null;
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -24,16 +30,18 @@ export function Navbar({ brandName }: { brandName: string }) {
           href="/"
           className="group flex shrink-0 items-center gap-3 transition-colors"
         >
-          <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-[#B08D57]/40 bg-[#242426]">
-            <Image
-              src="/images/divine-bassey.png"
-              alt="Divine Bassey"
-              fill
-              priority
-              sizes="36px"
-              className="object-cover object-top"
-            />
-          </div>
+          {profilePhotoUrl && (
+            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-[#B08D57]/40 bg-[#242426]">
+              <Image
+                src={profilePhotoUrl}
+                alt={brandName}
+                fill
+                priority
+                sizes="36px"
+                className="object-cover object-top"
+              />
+            </div>
+          )}
           <span className="font-display text-xs font-semibold tracking-[0.22em] text-[#F3EFE6] uppercase transition-colors group-hover:text-[#E6D5B8]">
             {brandName}
           </span>

@@ -20,6 +20,8 @@ const FALLBACK_PROFILE: SiteProfile = {
   github_url: "",
   x_url: "",
   location: "",
+  profile_photo_url: "/images/divine-bassey.png",
+  profile_photo_storage_path: null,
   updated_at: new Date().toISOString(),
 };
 

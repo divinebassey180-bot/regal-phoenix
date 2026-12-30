@@ -22,7 +22,10 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen bg-[#0B0B0C] text-[#F3EFE6]">
-      <Navbar brandName={profile.brand_name} />
+      <Navbar
+        brandName={profile.brand_name}
+        profilePhotoUrl={profile.profile_photo_url}
+      />
       <main>
         <HeroSection profile={profile} />
         <AboutSection profile={profile} />

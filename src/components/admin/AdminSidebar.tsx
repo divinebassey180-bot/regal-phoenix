@@ -19,7 +19,7 @@ const NAV_ITEMS = [
   { href: "/admin", label: "Entries", icon: LayoutGrid },
   { href: "/admin/entries/new", label: "Add New Entry", icon: Plus },
   { href: "/admin/categories", label: "Categories", icon: FolderKanban },
-  { href: "/admin/profile", label: "Profile & Contact", icon: UserCog },
+  { href: "/admin/profile", label: "Profile Settings", icon: UserCog },
 ];
 
 export function AdminSidebar({ userEmail }: { userEmail: string }) {

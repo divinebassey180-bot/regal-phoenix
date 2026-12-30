@@ -21,6 +21,8 @@ export interface SiteProfile {
   github_url: string;
   x_url: string;
   location: string;
+  profile_photo_url: string | null;
+  profile_photo_storage_path: string | null;
   updated_at: string;
 }
 
