@@ -1,0 +1,74 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Menu, X } from "lucide-react";
+
+const NAV_LINKS = [
+  { href: "/#about", label: "About" },
+  { href: "/#projects", label: "Projects" },
+  { href: "/#achievements", label: "Achievements" },
+  { href: "/#experience", label: "Experience" },
+  { href: "/#gallery", label: "Gallery" },
+  { href: "/#contact", label: "Contact" },
+];
+
+export function Navbar({ brandName }: { brandName: string }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-[#B08D57]/15 bg-[#0B0B0C]/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+        <Link
+          href="/"
+          className="font-display text-xs font-semibold tracking-[0.26em] text-[#F3EFE6] uppercase transition-colors hover:text-[#E6D5B8]"
+        >
+          {brandName}
+        </Link>
+
+        <nav className="hidden items-center gap-7 md:flex" aria-label="Primary">
+          {NAV_LINKS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="text-xs tracking-[0.14em] text-[#D8D1C4] uppercase transition-colors hover:text-[#B08D57]"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <button
+          type="button"
+          onClick={() => setOpen((prev) => !prev)}
+          className="inline-flex items-center justify-center rounded border border-[#B08D57]/25 p-2 text-[#D8D1C4] transition-colors hover:border-[#B08D57] hover:text-[#F3EFE6] md:hidden"
+          aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={open}
+        >
+          {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+        </button>
+      </div>
+
+      {open && (
+        <nav
+          className="border-t border-[#B08D57]/15 bg-[#0B0B0C] px-6 py-5 md:hidden"
+          aria-label="Mobile"
+        >
+          <ul className="flex flex-col gap-4">
+            {NAV_LINKS.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className="block text-xs tracking-[0.16em] text-[#D8D1C4] uppercase transition-colors hover:text-[#B08D57]"
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+    </header>
+  );
+}
