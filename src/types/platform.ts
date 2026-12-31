@@ -483,5 +483,170 @@ export interface LeadAssessmentRecord {
   created_at: string;
 }
 
+export type EmailProvider = "gmail";
+export type EmailAccountStatus = "disconnected" | "connected" | "error";
+
+export interface EmailAccountRecord {
+  id: string;
+  organisation_id: string;
+  user_id: string;
+  provider: EmailProvider;
+  email_address: string;
+  scopes: string[];
+  status: EmailAccountStatus;
+  token_expires_at: string | null;
+  last_synced_at: string | null;
+  last_error: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type CampaignStatus =
+  | "draft"
+  | "active"
+  | "paused"
+  | "completed"
+  | "archived";
+
+export interface CampaignRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  playbook_id: string | null;
+  name: string;
+  description: string;
+  goal: string;
+  status: CampaignStatus;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OutreachStageRecord {
+  id: string;
+  organisation_id: string;
+  campaign_id: string;
+  stage_order: number;
+  stage_key: string;
+  name: string;
+  instructions: string;
+  requires_approval: boolean;
+  created_at: string;
+}
+
+export type CampaignLeadStatus =
+  | "assigned"
+  | "drafted"
+  | "approved"
+  | "sent"
+  | "replied"
+  | "qualified"
+  | "declined"
+  | "completed";
+
+export interface CampaignLeadRecord {
+  id: string;
+  organisation_id: string;
+  campaign_id: string;
+  lead_id: string;
+  current_stage_key: string;
+  status: CampaignLeadStatus;
+  last_contacted_at: string | null;
+  next_follow_up_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type OutreachMessageDirection = "outbound" | "inbound";
+export type OutreachMessageStatus =
+  | "draft"
+  | "gmail_draft_created"
+  | "approved"
+  | "sending"
+  | "sent"
+  | "failed"
+  | "received";
+
+export interface OutreachMessageRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  campaign_id: string | null;
+  campaign_lead_id: string | null;
+  lead_id: string | null;
+  email_account_id: string | null;
+  direction: OutreachMessageDirection;
+  sender_email: string | null;
+  recipient_email: string | null;
+  subject: string;
+  body_text: string;
+  status: OutreachMessageStatus;
+  idempotency_key: string | null;
+  gmail_draft_id: string | null;
+  gmail_message_id: string | null;
+  gmail_thread_id: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
+  sent_at: string | null;
+  provider_error: string | null;
+  writing_profile_id: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type EmailEventType =
+  | "draft_created"
+  | "approved"
+  | "sent"
+  | "send_failed"
+  | "inbound_reply"
+  | "classified";
+
+export type InboundSentiment =
+  | "positive"
+  | "neutral"
+  | "negative"
+  | "objection"
+  | "info_request";
+
+export interface EmailEventRecord {
+  id: string;
+  organisation_id: string;
+  campaign_id: string | null;
+  lead_id: string | null;
+  outreach_message_id: string | null;
+  email_account_id: string | null;
+  event_type: EmailEventType;
+  gmail_message_id: string | null;
+  gmail_thread_id: string | null;
+  sentiment: InboundSentiment | null;
+  intent: string | null;
+  recommended_action: string | null;
+  recommended_draft_subject: string | null;
+  recommended_draft_body: string | null;
+  raw_metadata: Record<string, unknown>;
+  occurred_at: string;
+  created_at: string;
+}
+
+export type FollowUpTaskStatus = "pending" | "completed" | "cancelled";
+
+export interface FollowUpTaskRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  campaign_id: string | null;
+  lead_id: string | null;
+  assigned_to: string | null;
+  title: string;
+  due_at: string;
+  status: FollowUpTaskStatus;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+
 
 
