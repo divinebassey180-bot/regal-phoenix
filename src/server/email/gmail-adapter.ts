@@ -1,11 +1,28 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { decryptSecret, encryptSecret } from "@/server/security/crypto";
+import {
+  buildGoogleOAuthUrlWithClient,
+  exchangeGoogleCodeForTokens as exchangeCodeUnified,
+  GMAIL_REQUIRED_SCOPES,
+  GOOGLE_WORKSPACE_SCOPES,
+  GoogleOAuthConfigError,
+  GoogleOAuthScopeError,
+  GoogleProviderError,
+  type GoogleOAuthTokens,
+  getValidGoogleAccessToken,
+  refreshGoogleAccessToken as refreshTokenUnified,
+  resolveGoogleRedirectUri,
+} from "@/server/email/google-oauth";
 
-export const GMAIL_OAUTH_SCOPES = [
-  "https://www.googleapis.com/auth/gmail.compose",
-  "https://www.googleapis.com/auth/gmail.readonly",
-  "https://www.googleapis.com/auth/userinfo.email",
-];
+export const GMAIL_OAUTH_SCOPES = GOOGLE_WORKSPACE_SCOPES;
+
+export {
+  GMAIL_REQUIRED_SCOPES,
+  GOOGLE_WORKSPACE_SCOPES,
+  GoogleOAuthConfigError,
+  GoogleOAuthScopeError,
+  resolveGoogleRedirectUri,
+};
+export type { GoogleOAuthTokens };
 
 export interface GoogleOAuthReadiness {
   configured: boolean;
@@ -14,42 +31,11 @@ export interface GoogleOAuthReadiness {
   scopes: string[];
 }
 
-export interface GoogleOAuthTokens {
-  access_token: string;
-  refresh_token?: string;
-  expires_in?: number;
-  expires_at?: string;
-  scope?: string;
-  token_type?: string;
-}
-
-export class GoogleOAuthConfigError extends Error {
-  missing: string[];
-  constructor(missing: string[]) {
-    super(
-      `Google OAuth is not configured on this server. Missing environment variables: ${missing.join(", ")}`
-    );
-    this.name = "GoogleOAuthConfigError";
-    this.missing = missing;
-  }
-}
-
-export class GmailProviderError extends Error {
-  status: number;
+export class GmailProviderError extends GoogleProviderError {
   constructor(message: string, status = 502) {
-    super(message);
+    super(message, status);
     this.name = "GmailProviderError";
-    this.status = status;
   }
-}
-
-export function resolveGoogleRedirectUri(origin?: string): string {
-  if (process.env.GOOGLE_REDIRECT_URI) {
-    return process.env.GOOGLE_REDIRECT_URI;
-  }
-  const base =
-    origin || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  return `${base.replace(/\/$/, "")}/api/auth/google/callback`;
 }
 
 export function getGoogleOAuthReadiness(origin?: string): GoogleOAuthReadiness {
@@ -63,7 +49,7 @@ export function getGoogleOAuthReadiness(origin?: string): GoogleOAuthReadiness {
     configured: missing.length === 0,
     missing,
     redirectUri: resolveGoogleRedirectUri(origin),
-    scopes: [...GMAIL_OAUTH_SCOPES],
+    scopes: [...GOOGLE_WORKSPACE_SCOPES],
   };
 }
 
@@ -83,115 +69,17 @@ export function buildGoogleOAuthUrl(params: {
     throw new GoogleOAuthConfigError(missing);
   }
 
-  const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-  url.searchParams.set("client_id", clientId);
-  url.searchParams.set("redirect_uri", params.redirectUri);
-  url.searchParams.set("response_type", "code");
-  url.searchParams.set(
-    "scope",
-    (params.scopes ?? GMAIL_OAUTH_SCOPES).join(" ")
-  );
-  url.searchParams.set("access_type", "offline");
-  url.searchParams.set("prompt", "consent");
-  url.searchParams.set("include_granted_scopes", "true");
-  url.searchParams.set("state", params.state);
-  if (params.loginHint) {
-    url.searchParams.set("login_hint", params.loginHint);
-  }
-  return url.toString();
-}
-
-export async function exchangeGoogleCodeForTokens(params: {
-  code: string;
-  redirectUri: string;
-}): Promise<GoogleOAuthTokens> {
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  if (!clientId || !clientSecret) {
-    throw new GoogleOAuthConfigError(
-      [
-        !clientId ? "GOOGLE_CLIENT_ID" : null,
-        !clientSecret ? "GOOGLE_CLIENT_SECRET" : null,
-      ].filter((x): x is string => Boolean(x))
-    );
-  }
-
-  const res = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      code: params.code,
-      client_id: clientId,
-      client_secret: clientSecret,
-      redirect_uri: params.redirectUri,
-      grant_type: "authorization_code",
-    }),
+  return buildGoogleOAuthUrlWithClient({
+    clientId,
+    state: params.state,
+    redirectUri: params.redirectUri,
+    scopes: params.scopes ?? GOOGLE_WORKSPACE_SCOPES,
+    loginHint: params.loginHint,
   });
-
-  const data = (await res.json()) as GoogleOAuthTokens & {
-    error?: string;
-    error_description?: string;
-  };
-  if (!res.ok || !data.access_token) {
-    throw new GmailProviderError(
-      data.error_description || data.error || "Failed to exchange Google OAuth code",
-      res.status
-    );
-  }
-
-  const expiresAt = data.expires_in
-    ? new Date(Date.now() + data.expires_in * 1000).toISOString()
-    : undefined;
-
-  return { ...data, expires_at: expiresAt };
 }
 
-export async function refreshGoogleAccessToken(params: {
-  refreshToken: string;
-}): Promise<GoogleOAuthTokens> {
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  if (!clientId || !clientSecret) {
-    throw new GoogleOAuthConfigError(
-      [
-        !clientId ? "GOOGLE_CLIENT_ID" : null,
-        !clientSecret ? "GOOGLE_CLIENT_SECRET" : null,
-      ].filter((x): x is string => Boolean(x))
-    );
-  }
-
-  const res = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      refresh_token: params.refreshToken,
-      client_id: clientId,
-      client_secret: clientSecret,
-      grant_type: "refresh_token",
-    }),
-  });
-
-  const data = (await res.json()) as GoogleOAuthTokens & {
-    error?: string;
-    error_description?: string;
-  };
-  if (!res.ok || !data.access_token) {
-    throw new GmailProviderError(
-      data.error_description || data.error || "Failed to refresh Google OAuth token",
-      res.status
-    );
-  }
-
-  const expiresAt = data.expires_in
-    ? new Date(Date.now() + data.expires_in * 1000).toISOString()
-    : undefined;
-
-  return {
-    ...data,
-    refresh_token: data.refresh_token ?? params.refreshToken,
-    expires_at: expiresAt,
-  };
-}
+export const exchangeGoogleCodeForTokens = exchangeCodeUnified;
+export const refreshGoogleAccessToken = refreshTokenUnified;
 
 export async function getGoogleUserEmail(accessToken: string): Promise<string> {
   const res = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
@@ -494,83 +382,11 @@ export async function getValidGmailAccessToken(params: {
   emailAccountId: string;
   organisationId: string;
 }): Promise<{ accessToken: string; emailAddress: string }> {
-  const { data: account, error: accErr } = await params.supabase
-    .from("email_accounts")
-    .select("*")
-    .eq("id", params.emailAccountId)
-    .eq("organisation_id", params.organisationId)
-    .single();
-
-  if (accErr || !account) {
-    throw new GmailProviderError("Email account not found in this organisation", 404);
-  }
-
-  if (account.status !== "connected") {
-    throw new GmailProviderError(
-      "Email account is not connected. Complete Google OAuth first.",
-      400
-    );
-  }
-
-  const { data: secretRow, error: secErr } = await params.supabase
-    .from("email_account_secrets")
-    .select("*")
-    .eq("email_account_id", params.emailAccountId)
-    .eq("organisation_id", params.organisationId)
-    .single();
-
-  if (secErr || !secretRow) {
-    throw new GmailProviderError(
-      "Encrypted OAuth tokens for this email account are inaccessible or missing.",
-      403
-    );
-  }
-
-  const tokens = JSON.parse(decryptSecret(secretRow.encrypted_tokens)) as GoogleOAuthTokens;
-  const expiresAtMs = tokens.expires_at ? Date.parse(tokens.expires_at) : 0;
-
-  if (!expiresAtMs || expiresAtMs - Date.now() > 60_000) {
-    return {
-      accessToken: tokens.access_token,
-      emailAddress: account.email_address,
-    };
-  }
-
-  if (!tokens.refresh_token) {
-    await params.supabase
-      .from("email_accounts")
-      .update({
-        status: "error",
-        last_error: "Access token expired and no refresh token is stored.",
-      })
-      .eq("id", account.id);
-    throw new GmailProviderError(
-      "Gmail access token expired and no refresh token was stored. Please reconnect Google OAuth.",
-      401
-    );
-  }
-
-  const refreshed = await refreshGoogleAccessToken({
-    refreshToken: tokens.refresh_token,
+  const { accessToken, emailAddress } = await getValidGoogleAccessToken({
+    supabase: params.supabase,
+    emailAccountId: params.emailAccountId,
+    organisationId: params.organisationId,
+    requiredScopes: GMAIL_REQUIRED_SCOPES,
   });
-
-  await params.supabase
-    .from("email_account_secrets")
-    .update({
-      encrypted_tokens: encryptSecret(JSON.stringify(refreshed)),
-    })
-    .eq("email_account_id", account.id);
-
-  await params.supabase
-    .from("email_accounts")
-    .update({
-      token_expires_at: refreshed.expires_at ?? null,
-      last_error: null,
-    })
-    .eq("id", account.id);
-
-  return {
-    accessToken: refreshed.access_token,
-    emailAddress: account.email_address,
-  };
+  return { accessToken, emailAddress };
 }

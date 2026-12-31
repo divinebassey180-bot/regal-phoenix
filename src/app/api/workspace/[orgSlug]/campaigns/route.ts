@@ -7,7 +7,10 @@ import {
   listCampaigns,
   listEmailAccounts,
 } from "@/server/campaigns/service";
-import { getGoogleOAuthReadiness } from "@/server/email/gmail-adapter";
+import {
+  getGoogleOAuthConfigSummary,
+  resolveRequestOrigin,
+} from "@/server/email/google-oauth";
 import { getLarkAdapter } from "@/server/integrations/lark";
 
 export async function GET(
@@ -17,15 +20,25 @@ export async function GET(
   try {
     const { orgSlug } = await context.params;
     const ctx = await requireWorkspaceContext(orgSlug);
-    const [campaigns, emailAccounts, larkStatus] = await Promise.all([
-      listCampaigns(ctx),
-      listEmailAccounts(ctx),
-      getLarkAdapter().getStatus(ctx.organisation.id),
-    ]);
+    const origin = resolveRequestOrigin(
+      request.headers,
+      request.nextUrl.origin
+    );
+    const [campaigns, emailAccounts, googleOAuth, larkStatus] =
+      await Promise.all([
+        listCampaigns(ctx),
+        listEmailAccounts(ctx),
+        getGoogleOAuthConfigSummary({
+          supabase: ctx.supabase,
+          organisationId: ctx.organisation.id,
+          origin,
+        }),
+        getLarkAdapter().getStatus(ctx.organisation.id),
+      ]);
     return NextResponse.json({
       campaigns,
       emailAccounts,
-      googleOAuth: getGoogleOAuthReadiness(request.nextUrl.origin),
+      googleOAuth,
       larkStatus,
     });
   } catch (err) {

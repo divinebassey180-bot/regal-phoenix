@@ -11,6 +11,7 @@ import {
 import {
   GmailProviderError,
   GoogleOAuthConfigError,
+  GoogleOAuthScopeError,
 } from "@/server/email/gmail-adapter";
 
 export async function PATCH(
@@ -60,6 +61,12 @@ export async function PATCH(
       return NextResponse.json(
         { error: err.message, missing: err.missing },
         { status: 422 }
+      );
+    }
+    if (err instanceof GoogleOAuthScopeError) {
+      return NextResponse.json(
+        { error: err.message, missingScopes: err.missingScopes },
+        { status: 403 }
       );
     }
     if (err instanceof GmailProviderError) {

@@ -17,13 +17,17 @@ import {
   X,
 } from "lucide-react";
 import type { CampaignLeadWithLead } from "@/server/campaigns/service";
-import type { GoogleOAuthReadiness } from "@/server/email/gmail-adapter";
 import type { LarkAdapterStatus } from "@/server/integrations/lark";
+import {
+  GoogleOAuthSetupCard,
+  type GoogleAccountWithScopes,
+} from "@/components/workspace/GoogleOAuthSetupCard";
 import type {
   CampaignRecord,
   EmailAccountRecord,
   EmailEventRecord,
   FollowUpTaskRecord,
+  GoogleOAuthConfigSummary,
   LeadRecord,
   OutreachMessageRecord,
   OutreachStageRecord,
@@ -53,6 +57,9 @@ export function CampaignsClient({
   larkStatus,
   canManage,
   canSend,
+  canManageOrg = false,
+  oauthCallbackStatus = null,
+  oauthCallbackError = null,
 }: {
   orgSlug: string;
   organisationName: string;
@@ -62,16 +69,20 @@ export function CampaignsClient({
   projects: Project[];
   playbooks: PlaybookRecord[];
   leads: LeadRecord[];
-  googleOAuth: GoogleOAuthReadiness;
+  googleOAuth: GoogleOAuthConfigSummary;
   larkStatus: LarkAdapterStatus;
   canManage: boolean;
   canSend: boolean;
+  canManageOrg?: boolean;
+  oauthCallbackStatus?: string | null;
+  oauthCallbackError?: string | null;
 }) {
   const router = useRouter();
   const [campaigns, setCampaigns] =
     useState<CampaignRecord[]>(initialCampaigns);
-  const [emailAccounts] =
-    useState<EmailAccountRecord[]>(initialEmailAccounts);
+  const [emailAccounts, setEmailAccounts] = useState<GoogleAccountWithScopes[]>(
+    initialEmailAccounts
+  );
   const [followUps, setFollowUps] =
     useState<FollowUpTaskRecord[]>(initialFollowUps);
   const [selectedAccountId, setSelectedAccountId] = useState<string>(
@@ -112,8 +123,12 @@ export function CampaignsClient({
   const [processingInbound, setProcessingInbound] = useState(false);
   const [syncingGmail, setSyncingGmail] = useState(false);
 
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(oauthCallbackError);
+  const [notice, setNotice] = useState<string | null>(
+    oauthCallbackStatus === "connected"
+      ? "Google OAuth connected successfully (Gmail & Google Sheets ready)."
+      : null
+  );
 
   async function loadCampaign(campaignId: string) {
     setLoadingDetail(true);
@@ -430,49 +445,30 @@ export function CampaignsClient({
 
       {/* Email & Adapter Integration Bar */}
       <section className="grid gap-4 lg:grid-cols-2">
-        <div className="border border-[var(--charcoal)] bg-[var(--obsidian)]/60 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Mail className="h-4 w-4 text-[var(--antique-gold)]" />
-              <h2 className="text-xs font-semibold tracking-[0.14em] text-[var(--champagne)] uppercase">
-                Gmail OAuth Connection
-              </h2>
-            </div>
-            {googleOAuth.configured ? (
-              <a
-                href={`/api/workspace/${orgSlug}/email/oauth/start`}
-                className="border border-[var(--antique-gold)] px-3 py-1 text-[11px] tracking-[0.1em] text-[var(--champagne)] uppercase hover:bg-[var(--antique-gold)]/20"
-              >
-                Connect Gmail
-              </a>
-            ) : (
-              <span className="border border-amber-800/70 bg-amber-950/40 px-2 py-0.5 text-[10px] tracking-[0.1em] text-amber-200 uppercase">
-                OAuth Env Unset
-              </span>
-            )}
-          </div>
-
-          {!googleOAuth.configured ? (
-            <p className="mt-2 text-xs text-[var(--muted-ivory)]/75">
-              Live Gmail OAuth requires{" "}
-              <code className="text-[var(--champagne)]">
-                {googleOAuth.missing.join(", ")}
-              </code>{" "}
-              configured on the server (callback:{" "}
-              <code className="text-[var(--muted-ivory)]">
-                {googleOAuth.redirectUri}
-              </code>
-              ). Sending and Gmail draft sync are disabled until real OAuth
-              credentials are provided.
-            </p>
-          ) : (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="space-y-3">
+          <GoogleOAuthSetupCard
+            orgSlug={orgSlug}
+            initialOAuth={googleOAuth}
+            initialAccounts={emailAccounts}
+            returnTo="campaigns"
+            canManageOrg={canManageOrg}
+            canManageOutreach={canManage}
+            onAccountsChange={(next) => {
+              setEmailAccounts(next);
+              if (!next.some((a) => a.id === selectedAccountId)) {
+                setSelectedAccountId(next[0]?.id ?? "");
+              }
+            }}
+          />
+          {emailAccounts.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 border border-[var(--charcoal)] bg-[var(--obsidian)]/60 p-3">
+              <Mail className="h-3.5 w-3.5 text-[var(--antique-gold)]" />
               <select
                 value={selectedAccountId}
                 onChange={(e) => setSelectedAccountId(e.target.value)}
-                className="border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-1.5 text-xs text-[var(--ivory)]"
+                className="flex-1 border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-1.5 text-xs text-[var(--ivory)]"
               >
-                <option value="">Select connected Gmail account...</option>
+                <option value="">Select active Gmail sender...</option>
                 {emailAccounts.map((acct) => (
                   <option key={acct.id} value={acct.id}>
                     {acct.email_address} ({acct.status})

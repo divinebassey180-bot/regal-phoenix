@@ -1,29 +1,99 @@
+import { headers } from "next/headers";
 import { requireWorkspacePage } from "@/server/auth/context";
-import { ModuleStageNotice } from "@/components/workspace/ModuleStageNotice";
+import { hasPermission } from "@/server/security/rbac";
+import { listOrganisationProjects } from "@/server/tenancy/service";
+import { listCampaigns, listEmailAccounts } from "@/server/campaigns/service";
+import {
+  getGoogleOAuthConfigSummary,
+  GMAIL_REQUIRED_SCOPES,
+  hasGoogleScopes,
+  resolveRequestOrigin,
+  SHEETS_REQUIRED_SCOPES,
+} from "@/server/email/google-oauth";
+import { buildOperationalReport } from "@/server/reports/service";
+import {
+  listOrganisationSpreadsheets,
+  listSheetJobs,
+} from "@/server/sheets/service";
+import { ReportsAndSheetsClient } from "@/components/workspace/ReportsAndSheetsClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function ReportsModulePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ orgSlug: string }>;
+  searchParams: Promise<{ oauth?: string; oauth_error?: string }>;
 }) {
-  const { orgSlug } = await params;
+  const [{ orgSlug }, sp, hdrs] = await Promise.all([
+    params,
+    searchParams,
+    headers(),
+  ]);
   const ctx = await requireWorkspacePage(orgSlug);
+  const origin = resolveRequestOrigin(hdrs);
+
+  const [
+    report,
+    spreadsheets,
+    jobs,
+    oauthSummary,
+    accounts,
+    projects,
+    campaigns,
+  ] = await Promise.all([
+    buildOperationalReport(ctx),
+    listOrganisationSpreadsheets(ctx),
+    listSheetJobs(ctx),
+    getGoogleOAuthConfigSummary({
+      supabase: ctx.supabase,
+      organisationId: ctx.organisation.id,
+      origin,
+    }),
+    listEmailAccounts(ctx),
+    listOrganisationProjects(ctx),
+    listCampaigns(ctx),
+  ]);
 
   return (
-    <ModuleStageNotice
+    <ReportsAndSheetsClient
       orgSlug={orgSlug}
       organisationName={ctx.organisation.name}
-      phase="Phase 6"
-      title="Operational Reporting & Google Sheets Sync"
-      description="Lead, outreach, response, grant application, and AI usage analytics plus two-way validated Google Sheets import/export."
-      plannedCapabilities={[
-        "Google Sheets OAuth, worksheet mapping & safe diff preview",
-        "Lead, campaign, reply & follow-up analytics",
-        "Grant pipeline & missing-information reporting",
-        "Date, project & campaign filters + CSV exports",
-      ]}
+      initialReport={report}
+      initialSpreadsheets={spreadsheets}
+      initialImports={jobs.imports}
+      initialExports={jobs.exports}
+      initialOAuth={oauthSummary}
+      initialAccounts={accounts.map((a) => ({
+        ...a,
+        hasGmailScope: hasGoogleScopes(a.scopes, GMAIL_REQUIRED_SCOPES),
+        hasSheetsScope: hasGoogleScopes(a.scopes, SHEETS_REQUIRED_SCOPES),
+      }))}
+      projects={projects}
+      campaigns={campaigns}
+      canManageLeads={hasPermission(
+        ctx.role.key,
+        ctx.role.permissions,
+        "leads.manage"
+      )}
+      canManageOrg={hasPermission(
+        ctx.role.key,
+        ctx.role.permissions,
+        "org.manage"
+      )}
+      canManageOutreach={hasPermission(
+        ctx.role.key,
+        ctx.role.permissions,
+        "campaigns.manage"
+      )}
+      canViewReports={hasPermission(
+        ctx.role.key,
+        ctx.role.permissions,
+        "reports.view"
+      )}
+      oauthCallbackStatus={sp.oauth ?? null}
+      oauthCallbackError={sp.oauth_error ?? null}
     />
   );
 }

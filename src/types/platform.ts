@@ -647,6 +647,168 @@ export interface FollowUpTaskRecord {
   updated_at: string;
 }
 
+export interface GoogleOAuthConfigSummary {
+  configured: boolean;
+  source: "organisation" | "environment" | "none";
+  clientIdPreview: string | null;
+  redirectUri: string;
+  redirectUriOverride: string | null;
+  missing: string[];
+  requiredScopes: string[];
+}
 
+export interface SpreadsheetRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  email_account_id: string | null;
+  google_spreadsheet_id: string;
+  title: string;
+  spreadsheet_url: string;
+  sheet_names: string[];
+  selected_sheet: string | null;
+  last_synced_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
 
+export type SheetImportStatus =
+  | "previewed"
+  | "importing"
+  | "completed"
+  | "failed"
+  | "cancelled";
 
+export interface LeadColumnMapping {
+  company_name: string;
+  website?: string;
+  description?: string;
+  industry?: string;
+  location?: string;
+  public_email?: string;
+  opportunity?: string;
+}
+
+export interface StagedLeadImportRow {
+  rowNumber: number;
+  action: "new" | "merge" | "duplicate_in_sheet" | "invalid";
+  existingLeadId: string | null;
+  dedupKey: string | null;
+  error: string | null;
+  mapped: {
+    company_name: string;
+    website: string | null;
+    description: string;
+    industry: string;
+    location: string;
+    public_email: string | null;
+    opportunity: string;
+  };
+}
+
+export interface ImportJobRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  spreadsheet_id: string | null;
+  sheet_name: string;
+  target_entity: "leads";
+  column_mapping: LeadColumnMapping;
+  preview_summary: {
+    totalRows: number;
+    newCount: number;
+    mergeCount: number;
+    duplicateInSheetCount: number;
+    invalidCount: number;
+  };
+  staged_rows: StagedLeadImportRow[];
+  status: SheetImportStatus;
+  total_rows: number;
+  inserted_count: number;
+  updated_count: number;
+  skipped_count: number;
+  error_count: number;
+  error_details: Array<{ rowNumber: number; reason: string }>;
+  created_by: string | null;
+  approved_by: string | null;
+  created_at: string;
+  completed_at: string | null;
+}
+
+export interface ExportJobRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  spreadsheet_id: string | null;
+  sheet_name: string | null;
+  export_type: "leads" | "campaigns" | "followups" | "reports" | "csv";
+  format: "google_sheets" | "csv";
+  status: "pending" | "completed" | "failed";
+  row_count: number;
+  target_url: string | null;
+  error_message: string | null;
+  created_by: string | null;
+  created_at: string;
+  completed_at: string | null;
+}
+
+export interface OperationalReportData {
+  filters: {
+    dateFrom: string | null;
+    dateTo: string | null;
+    projectId: string | null;
+    campaignId: string | null;
+  };
+  leads: {
+    total: number;
+    qualified: number;
+    rejected: number;
+    unverified: number;
+  };
+  outreach: {
+    emailsDrafted: number;
+    emailsSent: number;
+    replies: number;
+    positiveResponses: number;
+    negativeResponses: number;
+    objectionResponses: number;
+    infoRequestResponses: number;
+    pendingResponses: number;
+  };
+  followUps: {
+    due: number;
+    pendingTotal: number;
+    completed: number;
+  };
+  campaignOutcomes: Array<{
+    campaignId: string;
+    campaignName: string;
+    status: string;
+    assignedLeads: number;
+    sentCount: number;
+    repliedCount: number;
+    qualifiedCount: number;
+    declinedCount: number;
+  }>;
+  applications: {
+    inProgress: number;
+    submitted: number;
+    successful: number;
+    unsuccessful: number;
+    missingInfoOpen: number;
+  };
+  aiUsage: {
+    totalRequests: number;
+    totalTokens: number;
+    totalCostUsd: number;
+    monthlyTokenLimit: number;
+    monthlyBudgetUsd: number;
+    byTaskType: Array<{
+      taskType: string;
+      requests: number;
+      tokens: number;
+      costUsd: number;
+    }>;
+  };
+}

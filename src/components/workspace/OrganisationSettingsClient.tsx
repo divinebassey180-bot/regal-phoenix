@@ -3,8 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plug, Save, ShieldAlert } from "lucide-react";
+import {
+  GoogleOAuthSetupCard,
+  type GoogleAccountWithScopes,
+} from "@/components/workspace/GoogleOAuthSetupCard";
 import type {
   AuditLog,
+  GoogleOAuthConfigSummary,
   Organisation,
   OrganisationIntegration,
 } from "@/types/platform";
@@ -15,7 +20,10 @@ export function OrganisationSettingsClient({
   integrations,
   auditLogs,
   envReadiness,
+  googleOAuthSummary,
+  googleAccounts,
   canManageOrg,
+  canManageOutreach,
   canViewAudit,
 }: {
   orgSlug: string;
@@ -28,7 +36,10 @@ export function OrganisationSettingsClient({
     googleOAuthConfigured: boolean;
     tavilyConfigured: boolean;
   };
+  googleOAuthSummary: GoogleOAuthConfigSummary;
+  googleAccounts: GoogleAccountWithScopes[];
   canManageOrg: boolean;
+  canManageOutreach: boolean;
   canViewAudit: boolean;
 }) {
   const router = useRouter();
@@ -289,6 +300,17 @@ export function OrganisationSettingsClient({
               </p>
             </div>
           ))}
+        </div>
+
+        <div className="mt-5">
+          <GoogleOAuthSetupCard
+            orgSlug={orgSlug}
+            initialOAuth={googleOAuthSummary}
+            initialAccounts={googleAccounts}
+            returnTo="campaigns"
+            canManageOrg={canManageOrg}
+            canManageOutreach={canManageOutreach}
+          />
         </div>
       </section>
 

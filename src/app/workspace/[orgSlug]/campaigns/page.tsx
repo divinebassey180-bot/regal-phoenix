@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { requireWorkspacePage } from "@/server/auth/context";
 import { hasPermission } from "@/server/security/rbac";
 import { listOrganisationProjects } from "@/server/tenancy/service";
@@ -8,7 +9,10 @@ import {
   listEmailAccounts,
   listFollowUpTasks,
 } from "@/server/campaigns/service";
-import { getGoogleOAuthReadiness } from "@/server/email/gmail-adapter";
+import {
+  getGoogleOAuthConfigSummary,
+  resolveRequestOrigin,
+} from "@/server/email/google-oauth";
 import { getLarkAdapter } from "@/server/integrations/lark";
 import { CampaignsClient } from "@/components/workspace/CampaignsClient";
 
@@ -16,11 +20,18 @@ export const dynamic = "force-dynamic";
 
 export default async function CampaignsModulePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ orgSlug: string }>;
+  searchParams: Promise<{ oauth?: string; oauth_error?: string }>;
 }) {
-  const { orgSlug } = await params;
+  const [{ orgSlug }, sp, hdrs] = await Promise.all([
+    params,
+    searchParams,
+    headers(),
+  ]);
   const ctx = await requireWorkspacePage(orgSlug);
+  const origin = resolveRequestOrigin(hdrs);
 
   const [
     campaigns,
@@ -29,6 +40,7 @@ export default async function CampaignsModulePage({
     projects,
     playbooks,
     leads,
+    googleOAuth,
     larkStatus,
   ] = await Promise.all([
     listCampaigns(ctx),
@@ -37,6 +49,11 @@ export default async function CampaignsModulePage({
     listOrganisationProjects(ctx),
     listPlaybooksWithStages(ctx),
     listLeads(ctx),
+    getGoogleOAuthConfigSummary({
+      supabase: ctx.supabase,
+      organisationId: ctx.organisation.id,
+      origin,
+    }),
     getLarkAdapter().getStatus(ctx.organisation.id),
   ]);
 
@@ -50,6 +67,11 @@ export default async function CampaignsModulePage({
     ctx.role.permissions,
     "campaigns.send"
   );
+  const canManageOrg = hasPermission(
+    ctx.role.key,
+    ctx.role.permissions,
+    "org.manage"
+  );
 
   return (
     <CampaignsClient
@@ -61,10 +83,13 @@ export default async function CampaignsModulePage({
       projects={projects}
       playbooks={playbooks.map((p) => p.playbook)}
       leads={leads}
-      googleOAuth={getGoogleOAuthReadiness()}
+      googleOAuth={googleOAuth}
       larkStatus={larkStatus}
       canManage={canManage}
       canSend={canSend}
+      canManageOrg={canManageOrg}
+      oauthCallbackStatus={sp.oauth ?? null}
+      oauthCallbackError={sp.oauth_error ?? null}
     />
   );
 }
