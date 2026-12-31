@@ -35,20 +35,40 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
   const isAdminRoute = pathname.startsWith("/admin");
-  const isLoginRoute = pathname === "/admin/login";
+  const isAdminLoginRoute = pathname === "/admin/login";
+  const isWorkspaceRoute = pathname.startsWith("/workspace");
+  const isLoginRoute = pathname === "/login";
 
-  if (isAdminRoute && !isLoginRoute && !user) {
+  if (isAdminRoute && !isAdminLoginRoute && !user) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/admin/login";
     return NextResponse.redirect(loginUrl);
   }
 
-  if (isLoginRoute && user) {
+  if (isAdminLoginRoute && user) {
     const adminUrl = request.nextUrl.clone();
     adminUrl.pathname = "/admin";
     return NextResponse.redirect(adminUrl);
+  }
+
+  if (isWorkspaceRoute && !user) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    loginUrl.searchParams.set("next", `${pathname}${search}`);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  if (isLoginRoute && user) {
+    const nextPath = request.nextUrl.searchParams.get("next");
+    const targetUrl = request.nextUrl.clone();
+    targetUrl.pathname =
+      nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
+        ? nextPath.split("?")[0]
+        : "/workspace";
+    targetUrl.search = "";
+    return NextResponse.redirect(targetUrl);
   }
 
   return response;
