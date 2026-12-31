@@ -172,3 +172,96 @@ export interface UserOrganisationSummary {
   role: Role;
   theme: ThemeSettings;
 }
+
+export type DocumentFormat =
+  | "pdf"
+  | "docx"
+  | "pptx"
+  | "xlsx"
+  | "csv"
+  | "google_sheet"
+  | "png"
+  | "jpeg"
+  | "webp"
+  | "json"
+  | "markdown"
+  | "text";
+
+export type DocumentProcessingStatus =
+  | "pending"
+  | "extracting"
+  | "ocr"
+  | "normalising"
+  | "chunking"
+  | "embedding"
+  | "ready"
+  | "failed";
+
+export interface DocumentRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string;
+  title: string;
+  file_name: string;
+  mime_type: string;
+  file_format: DocumentFormat;
+  source_type: "upload" | "google_sheet" | "web" | "note";
+  processing_status: DocumentProcessingStatus;
+  processing_error: string | null;
+  current_version_id: string | null;
+  version_count: number;
+  chunk_count: number;
+  is_archived: boolean;
+  metadata: Record<string, unknown>;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DocumentVersionRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string;
+  document_id: string;
+  version_number: number;
+  storage_bucket: string;
+  storage_path: string;
+  sha256_hash: string;
+  byte_size: number;
+  extracted_text: string;
+  page_count: number | null;
+  extraction_method: string;
+  ocr_applied: boolean;
+  extraction_metadata: Record<string, unknown>;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface DocumentChunkRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string;
+  document_id: string;
+  version_id: string;
+  chunk_index: number;
+  content: string;
+  token_estimate: number;
+  page_number: number | null;
+  section_heading: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface DocumentRetrievalMatch {
+  chunk_id: string;
+  document_id: string;
+  version_id: string;
+  document_title: string;
+  file_name: string;
+  file_format: DocumentFormat;
+  page_number: number | null;
+  section_heading: string | null;
+  content: string;
+  similarity: number;
+}
+
