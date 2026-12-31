@@ -1,5 +1,9 @@
 import { requireWorkspacePage } from "@/server/auth/context";
-import { ModuleStageNotice } from "@/components/workspace/ModuleStageNotice";
+import { hasPermission } from "@/server/security/rbac";
+import { listOrganisationProjects } from "@/server/tenancy/service";
+import { listLeads } from "@/server/leads/service";
+import { resolveConfiguredSearchAdapter } from "@/server/leads/search-adapter";
+import { LeadsClient } from "@/components/workspace/LeadsClient";
 
 export const dynamic = "force-dynamic";
 
@@ -11,19 +15,25 @@ export default async function LeadsModulePage({
   const { orgSlug } = await params;
   const ctx = await requireWorkspacePage(orgSlug);
 
+  const [leads, projects] = await Promise.all([
+    listLeads(ctx),
+    listOrganisationProjects(ctx),
+  ]);
+
+  const canManage = hasPermission(
+    ctx.role.key,
+    ctx.role.permissions,
+    "leads.manage"
+  );
+
   return (
-    <ModuleStageNotice
+    <LeadsClient
       orgSlug={orgSlug}
       organisationName={ctx.organisation.name}
-      phase="Phase 4"
-      title="Lead Discovery & Compatibility Scoring"
-      description="External web research adapter, domain deduplication, source tracking, and configurable weighted compatibility scoring."
-      plannedCapabilities={[
-        "Configurable search provider adapter (no fabricated emails)",
-        "Company, website, industry & public decision-maker capture",
-        "Deduplication & provenance URL tracking",
-        "Explainable weighted compatibility score & risk breakdown",
-      ]}
+      initialLeads={leads}
+      projects={projects}
+      searchProviderConfigured={Boolean(resolveConfiguredSearchAdapter())}
+      canManage={canManage}
     />
   );
 }

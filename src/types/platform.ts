@@ -398,4 +398,90 @@ export interface PlaybookRunRecord {
   updated_at: string;
 }
 
+export type LeadVerificationStatus =
+  | "unverified"
+  | "researched"
+  | "verified"
+  | "qualified"
+  | "rejected";
+
+export interface DecisionMakerInfo {
+  name: string;
+  role: string;
+  source_url: string;
+}
+
+export interface LeadRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  company_name: string;
+  normalized_domain: string | null;
+  website: string | null;
+  description: string;
+  industry: string;
+  location: string;
+  public_email: string | null;
+  email_source: string | null;
+  opportunity: string;
+  decision_maker_info: DecisionMakerInfo[];
+  research_date: string | null;
+  confidence: number;
+  verification_status: LeadVerificationStatus;
+  dedup_key: string;
+  compatibility_score: number | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LeadSourceRecord {
+  id: string;
+  organisation_id: string;
+  lead_id: string;
+  provider: string;
+  query: string;
+  source_url: string;
+  title: string;
+  snippet: string;
+  raw_metadata: Record<string, unknown>;
+  researched_at: string;
+  created_at: string;
+}
+
+export interface CompatibilityWeights {
+  problem_fit: number;
+  market_alignment: number;
+  operational_readiness: number;
+  impact_potential: number;
+  compliance_risk: number;
+}
+
+export interface ScoreBreakdownItem {
+  criterion: keyof CompatibilityWeights;
+  label: string;
+  score: number;
+  weight: number;
+  rationale: string;
+}
+
+export interface LeadAssessmentRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  lead_id: string;
+  overall_score: number;
+  weights: CompatibilityWeights;
+  score_breakdown: ScoreBreakdownItem[];
+  supporting_evidence: string[];
+  opportunities: string[];
+  risks: string[];
+  missing_information: string[];
+  next_actions: string[];
+  model: string;
+  assessed_by: string | null;
+  created_at: string;
+}
+
+
 
