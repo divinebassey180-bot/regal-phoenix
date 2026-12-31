@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Bot,
   Download,
   Eye,
   FileText,
@@ -12,6 +13,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { ProjectAssistantPanel } from "@/components/workspace/ProjectAssistantPanel";
 import type {
   DocumentRecord,
   DocumentRetrievalMatch,
@@ -46,6 +48,9 @@ export function KnowledgeBaseClient({
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [activeTab, setActiveTab] = useState<"documents" | "assistant">(
+    "documents"
+  );
   const [selectedProjectId, setSelectedProjectId] = useState<string>(
     initialProjectId ?? ""
   );
@@ -276,7 +281,44 @@ export function KnowledgeBaseClient({
         </div>
       ) : (
         <>
-          {/* Upload & Ingest Panel */}
+          <div className="flex gap-2 border-b border-[var(--charcoal)] pb-3">
+            <button
+              type="button"
+              onClick={() => setActiveTab("documents")}
+              className={`inline-flex items-center gap-2 border px-4 py-2 text-xs tracking-[0.12em] uppercase transition-colors ${
+                activeTab === "documents"
+                  ? "border-[var(--antique-gold)] bg-[var(--antique-gold)] font-semibold text-[var(--obsidian)]"
+                  : "border-[var(--charcoal)] bg-[var(--charcoal)]/30 text-[var(--muted-ivory)] hover:text-[var(--ivory)]"
+              }`}
+            >
+              <FileText className="h-3.5 w-3.5" />
+              Documents &amp; Retrieval
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("assistant")}
+              className={`inline-flex items-center gap-2 border px-4 py-2 text-xs tracking-[0.12em] uppercase transition-colors ${
+                activeTab === "assistant"
+                  ? "border-[var(--antique-gold)] bg-[var(--antique-gold)] font-semibold text-[var(--obsidian)]"
+                  : "border-[var(--charcoal)] bg-[var(--charcoal)]/30 text-[var(--muted-ivory)] hover:text-[var(--ivory)]"
+              }`}
+            >
+              <Bot className="h-3.5 w-3.5" />
+              AI Research Assistant
+            </button>
+          </div>
+
+          {activeTab === "assistant" ? (
+            <ProjectAssistantPanel
+              orgSlug={orgSlug}
+              projectId={selectedProjectId || null}
+              projectName={
+                projects.find((p) => p.id === selectedProjectId)?.name
+              }
+            />
+          ) : (
+            <>
+              {/* Upload & Ingest Panel */}
           {canManage && (
             <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-6">
               <h2 className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] text-[var(--antique-gold)] uppercase">
@@ -534,6 +576,8 @@ export function KnowledgeBaseClient({
               </div>
             )}
           </section>
+            </>
+          )}
         </>
       )}
 

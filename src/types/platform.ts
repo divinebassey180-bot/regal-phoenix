@@ -265,3 +265,137 @@ export interface DocumentRetrievalMatch {
   similarity: number;
 }
 
+export type ModelTier = "routine" | "reasoning" | "frontier";
+
+export interface ConversationCitation {
+  chunk_id: string;
+  document_id: string;
+  document_title: string;
+  file_name: string;
+  page_number: number | null;
+  section_heading: string | null;
+  similarity: number;
+}
+
+export interface ConversationRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  user_id: string;
+  title: string;
+  model_tier: ModelTier;
+  last_interaction_id: string | null;
+  status: "active" | "archived";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ConversationMessageRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  conversation_id: string;
+  role: "user" | "assistant" | "system";
+  content: string;
+  model: string | null;
+  interaction_id: string | null;
+  citations: ConversationCitation[];
+  input_tokens: number;
+  output_tokens: number;
+  created_by: string | null;
+  created_at: string;
+}
+
+export type PlaybookCategory =
+  | "outreach"
+  | "partnership"
+  | "grant"
+  | "research"
+  | "operations";
+
+export type PlaybookScenario =
+  | "positive"
+  | "negative"
+  | "objection"
+  | "no_response"
+  | "request_for_information"
+  | "follow_up";
+
+export interface PlaybookBranchRule {
+  next_stage: string;
+  guidance: string;
+}
+
+export interface PlaybookStageRecord {
+  id: string;
+  organisation_id: string;
+  playbook_version_id: string;
+  stage_order: number;
+  stage_key: string;
+  name: string;
+  instructions: string;
+  required_inputs: string[];
+  allowed_actions: string[];
+  prohibited_actions: string[];
+  requires_approval: boolean;
+  completion_conditions: string[];
+  branch_rules: Partial<Record<PlaybookScenario, PlaybookBranchRule>>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlaybookVersionRecord {
+  id: string;
+  organisation_id: string;
+  playbook_id: string;
+  version_number: number;
+  summary: string;
+  is_published: boolean;
+  created_by: string | null;
+  created_at: string;
+  stages?: PlaybookStageRecord[];
+}
+
+export interface PlaybookRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  name: string;
+  slug: string;
+  description: string;
+  category: PlaybookCategory;
+  status: "draft" | "active" | "archived";
+  current_version_id: string | null;
+  version_count: number;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlaybookRunHistoryItem {
+  timestamp: string;
+  actor_user_id: string;
+  from_stage_key: string | null;
+  to_stage_key: string;
+  scenario?: PlaybookScenario;
+  approved_by?: string | null;
+  note?: string;
+}
+
+export interface PlaybookRunRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  playbook_id: string;
+  playbook_version_id: string;
+  current_stage_id: string | null;
+  target_label: string;
+  status: "in_progress" | "awaiting_approval" | "completed" | "halted";
+  stage_data: Record<string, unknown>;
+  history: PlaybookRunHistoryItem[];
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+
