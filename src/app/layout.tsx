@@ -5,15 +5,15 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "DIVINE BASSEY — Personal Portfolio & Digital Archive",
-    template: "%s | DIVINE BASSEY",
+    default: "Regal Intelligence — Multi-Tenant AI Operations & Grants Platform",
+    template: "%s | Regal Intelligence",
   },
   description:
-    "An evolving record of ideas, projects, experiences and milestones.",
+    "Multi-tenant AI business development, operations, document RAG, grants & accelerator application intelligence, and personalised communication platform for MedixDeck, Dovoix Foundation, and Gen-GPT.",
   openGraph: {
-    title: "DIVINE BASSEY",
+    title: "Regal Intelligence — Multi-Tenant AI Operations & Grants Platform",
     description:
-      "An evolving record of ideas, projects, experiences and milestones.",
+      "Enterprise AI workspace for MedixDeck, Dovoix Foundation, and Gen-GPT.",
     type: "website",
   },
 };
