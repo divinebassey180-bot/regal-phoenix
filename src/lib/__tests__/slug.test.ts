@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "@/test-utils/test-runner";
 import { generateSlug, makeUniqueSlug } from "../slug";
 
 describe("generateSlug", () => {

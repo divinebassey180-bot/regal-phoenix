@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "@/test-utils/test-runner";
 import fs from "node:fs";
 import path from "node:path";
 import nextConfig from "../../../next.config";

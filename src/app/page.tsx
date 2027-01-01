@@ -101,14 +101,14 @@ export default async function PlatformLandingPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-8 w-8 items-center justify-center border border-[#B08D57]/60 bg-[#242426] text-xs font-semibold tracking-wider text-[#E6D5B8]">
-              RI
+              LX
             </div>
             <div>
               <div className="font-display text-xs font-semibold tracking-[0.2em] text-[#F3EFE6] uppercase">
-                Regal Intelligence
+                LEADHUNTR X
               </div>
               <div className="text-[10px] tracking-[0.14em] text-[#D8D1C4]/70 uppercase">
-                Multi-Tenant Operations Platform
+                Autonomous Business Intelligence
               </div>
             </div>
           </div>
@@ -146,7 +146,7 @@ export default async function PlatformLandingPage() {
         <section className="space-y-6 border-b border-[#242426] pb-12">
           <div className="inline-flex items-center gap-2 border border-[#B08D57]/35 bg-[#242426]/60 px-3 py-1 text-[11px] tracking-[0.16em] text-[#E6D5B8] uppercase">
             <ShieldCheck className="h-3.5 w-3.5 text-[#B08D57]" />
-            Tenant-Isolated Operational Intelligence • Phases 1–9 Ready
+            LEADHUNTR X • Multi-Tenant Autonomous Operations Platform
           </div>
           <h1 className="max-w-4xl font-display text-3xl font-light tracking-tight text-[#F3EFE6] sm:text-5xl">
             Business Development, Knowledge RAG, Grants &amp; Communication
@@ -250,7 +250,7 @@ export default async function PlatformLandingPage() {
       <footer className="border-t border-[#242426] py-8">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 text-xs text-[#D8D1C4]/60">
           <span>
-            Regal Intelligence • Multi-Tenant AI Operations Platform
+            LEADHUNTR X • Multi-Tenant Autonomous Operations Platform
           </span>
           <div className="flex items-center gap-5">
             <Link href="/workspace" className="hover:text-[#E6D5B8]">

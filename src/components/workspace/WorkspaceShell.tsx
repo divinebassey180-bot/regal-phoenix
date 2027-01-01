@@ -147,7 +147,7 @@ export function WorkspaceShell({
         <div className="border-b border-[var(--antique-gold)]/20 px-5 py-4">
           <div className="flex items-center justify-between">
             <span className="font-display text-[11px] font-semibold tracking-[0.24em] text-[var(--champagne)] uppercase">
-              Regal Phoenix OS
+              LEADHUNTR X
             </span>
             <span className="border border-[var(--antique-gold)]/35 bg-[var(--antique-gold)]/10 px-2 py-0.5 text-[10px] tracking-[0.12em] text-[var(--antique-gold)] uppercase">
               {role.name}
@@ -282,7 +282,7 @@ export function WorkspaceShell({
 
         <div className="grid grid-cols-2 gap-2">
           <Link
-            href="/"
+            href="/portfolio"
             className="flex items-center justify-center gap-1.5 border border-[var(--charcoal)] px-2.5 py-2 text-[10px] tracking-[0.12em] text-[var(--muted-ivory)] uppercase transition-colors hover:border-[var(--antique-gold)]/50 hover:text-[var(--ivory)]"
           >
             <BookOpen className="h-3 w-3" />

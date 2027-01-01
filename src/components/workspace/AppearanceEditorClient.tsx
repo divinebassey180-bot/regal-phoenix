@@ -92,7 +92,7 @@ export function AppearanceEditorClient({
       }
       setValues(DEFAULT_THEME_TOKENS);
       setPreviewTheme(DEFAULT_THEME_TOKENS);
-      setStatus("Reset to default Regal Phoenix palette.");
+      setStatus("Reset to default LEADHUNTR X palette.");
       setSaving(false);
       router.refresh();
     } catch {

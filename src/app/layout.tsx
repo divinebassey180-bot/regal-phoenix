@@ -5,15 +5,15 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Regal Intelligence — Multi-Tenant AI Operations & Grants Platform",
-    template: "%s | Regal Intelligence",
+    default: "LEADHUNTR X — Autonomous AI Business Intelligence & Operations",
+    template: "%s | LEADHUNTR X",
   },
   description:
-    "Multi-tenant AI business development, operations, document RAG, grants & accelerator application intelligence, and personalised communication platform for MedixDeck, Dovoix Foundation, and Gen-GPT.",
+    "Multi-tenant autonomous AI business development, research intelligence, Gmail/Sheets operations, grants & accelerator application intelligence, and personalised communication platform for MedixDeck, Dovoix Foundation, and Gen-GPT.",
   openGraph: {
-    title: "Regal Intelligence — Multi-Tenant AI Operations & Grants Platform",
+    title: "LEADHUNTR X — Autonomous AI Business Intelligence & Operations",
     description:
-      "Enterprise AI workspace for MedixDeck, Dovoix Foundation, and Gen-GPT.",
+      "Enterprise autonomous AI workspace for MedixDeck, Dovoix Foundation, and Gen-GPT.",
     type: "website",
   },
 };

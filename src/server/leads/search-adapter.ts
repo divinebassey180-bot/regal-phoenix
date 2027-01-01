@@ -145,7 +145,7 @@ export async function fetchDirectWebsiteHit(
   const safeUrl = assertSafeExternalUrl(websiteUrl);
   const res = await fetch(safeUrl.toString(), {
     headers: {
-      "User-Agent": "RegalPhoenixResearchBot/1.0 (+https://regalphoenix.app)",
+      "User-Agent": "LeadHuntrXResearchBot/1.0 (+https://leadhuntrx.app)",
       Accept: "text/html,application/xhtml+xml,text/plain",
     },
     redirect: "follow",

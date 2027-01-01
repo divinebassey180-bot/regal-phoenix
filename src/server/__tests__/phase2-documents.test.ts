@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import JSZip from "jszip";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "@/test-utils/test-runner";
 import {
   detectDocumentFormat,
   sanitizeFileName,

@@ -94,7 +94,7 @@ function LoginForm() {
         </span>
         <div>
           <p className="text-[10px] tracking-[0.24em] text-[#B08D57] uppercase">
-            Regal Phoenix OS
+            LEADHUNTR X
           </p>
           <h1 className="font-display text-xl font-medium text-[#F3EFE6]">
             {mode === "signin" ? "Workspace Sign In" : "Create Operator Account"}
@@ -250,7 +250,7 @@ export default function WorkspaceLoginPage() {
           className="inline-flex items-center gap-2 text-xs tracking-[0.16em] text-[#D8D1C4] uppercase transition-colors hover:text-[#B08D57]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Public Portfolio
+          Back to LEADHUNTR X
         </Link>
       </div>
 
@@ -265,7 +265,7 @@ export default function WorkspaceLoginPage() {
       </Suspense>
 
       <p className="text-center text-[11px] tracking-[0.18em] text-[#D8D1C4]/45 uppercase">
-        Regal Phoenix Multi-Tenant Operational Platform
+        LEADHUNTR X • Autonomous Business Intelligence Platform
       </p>
     </div>
   );
