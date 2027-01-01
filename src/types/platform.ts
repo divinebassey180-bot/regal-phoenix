@@ -1194,3 +1194,202 @@ export interface ResolvedWritingStyle {
   rules: WritingProfileRuleRecord[];
   promptInstructionBlock: string;
 }
+
+export type AutonomyPolicyMode = "manual_only" | "supervised" | "policy_autonomous";
+export type AssignmentAutonomyMode = "supervised" | "policy_autonomous";
+
+export type AutonomousAssignmentStatus =
+  | "planning"
+  | "queued"
+  | "running"
+  | "awaiting_approval"
+  | "completed"
+  | "failed"
+  | "cancelled";
+
+export type AutonomousTaskType =
+  | "plan_objective"
+  | "discover_leads"
+  | "verify_and_score_leads"
+  | "prepare_campaign"
+  | "draft_outreach"
+  | "execute_outreach"
+  | "sync_inbox"
+  | "evaluate_followups"
+  | "reassess_plan"
+  | "compile_report";
+
+export type AutonomousTaskStatus =
+  | "pending"
+  | "ready"
+  | "running"
+  | "awaiting_approval"
+  | "completed"
+  | "failed"
+  | "cancelled"
+  | "skipped";
+
+export type ApprovalActionType =
+  | "send_outreach_email"
+  | "send_routine_reply"
+  | "send_followup_email"
+  | "escalation_decision"
+  | "replan_scope"
+  | "partnership_confirmation";
+
+export type ApprovalQueueStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "executed"
+  | "cancelled";
+
+export interface AutonomyPolicyRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  mode: AutonomyPolicyMode;
+  allow_autonomous_research: boolean;
+  allow_autonomous_drafting: boolean;
+  allow_autonomous_outreach_send: boolean;
+  allow_autonomous_routine_reply: boolean;
+  allow_autonomous_followup: boolean;
+  max_emails_per_assignment: number;
+  min_compatibility_score: number;
+  min_email_confidence: number;
+  require_verified_email_source: boolean;
+  require_human_approval_for: string[];
+  blocked_domains: string[];
+  updated_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlannedSubtaskSpec {
+  task_key: string;
+  task_type: AutonomousTaskType;
+  title: string;
+  instructions: string;
+  depends_on_keys: string[];
+  required_tools: string[];
+  input_payload?: Record<string, unknown>;
+}
+
+export interface AssignmentExecutionPlan {
+  goal_summary: string;
+  target_lead_count: number;
+  search_queries: string[];
+  target_geography: string | null;
+  target_industry: string | null;
+  requires_outreach: boolean;
+  requires_inbox_monitoring: boolean;
+  requires_report: boolean;
+  constraints: string[];
+  planner_model?: string;
+  planned_at?: string;
+  subtasks: PlannedSubtaskSpec[];
+}
+
+export interface AutonomousAssignmentMemory {
+  discoveredLeadIds: string[];
+  qualifiedLeadIds: string[];
+  campaignId: string | null;
+  draftedMessageIds: string[];
+  sentMessageIds: string[];
+  approvalIds: string[];
+  lastSearchProvider: string | null;
+  notes: string[];
+  [key: string]: unknown;
+}
+
+export interface AutonomousAssignmentRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  created_by: string;
+  title: string;
+  objective: string;
+  constraints: Record<string, unknown>;
+  autonomy_mode: AssignmentAutonomyMode;
+  allow_auto_send: boolean;
+  status: AutonomousAssignmentStatus;
+  campaign_id: string | null;
+  playbook_id: string | null;
+  email_account_id: string | null;
+  execution_plan: AssignmentExecutionPlan | Record<string, unknown>;
+  memory: AutonomousAssignmentMemory | Record<string, unknown>;
+  final_report: string | null;
+  error_message: string | null;
+  replan_count: number;
+  progress_pct: number;
+  started_at: string | null;
+  completed_at: string | null;
+  cancelled_at: string | null;
+  last_heartbeat_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AutonomousTaskRecord {
+  id: string;
+  organisation_id: string;
+  assignment_id: string;
+  task_key: string;
+  parent_task_id: string | null;
+  sequence_order: number;
+  task_type: AutonomousTaskType;
+  title: string;
+  instructions: string;
+  depends_on_keys: string[];
+  required_tools: string[];
+  input_payload: Record<string, unknown>;
+  output_payload: Record<string, unknown>;
+  status: AutonomousTaskStatus;
+  attempt_count: number;
+  max_attempts: number;
+  scheduled_for: string;
+  next_retry_at: string | null;
+  worker_id: string | null;
+  lease_expires_at: string | null;
+  idempotency_key: string | null;
+  last_error: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AutonomousTaskCheckpointRecord {
+  id: string;
+  organisation_id: string;
+  assignment_id: string;
+  task_id: string | null;
+  checkpoint_key: string;
+  phase: string;
+  decision_type: string;
+  state_snapshot: Record<string, unknown>;
+  evidence_refs: Array<Record<string, unknown>>;
+  created_at: string;
+}
+
+export interface AutonomousApprovalQueueRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  assignment_id: string | null;
+  task_id: string | null;
+  action_type: ApprovalActionType;
+  risk_category: string;
+  title: string;
+  summary: string;
+  payload: Record<string, unknown>;
+  status: ApprovalQueueStatus;
+  requested_by: string | null;
+  decided_by: string | null;
+  decided_at: string | null;
+  decision_note: string | null;
+  idempotency_key: string | null;
+  created_at: string;
+  updated_at: string;
+}
+

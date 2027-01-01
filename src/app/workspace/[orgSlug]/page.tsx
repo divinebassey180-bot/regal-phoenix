@@ -48,11 +48,17 @@ export default async function WorkspaceOverviewPage({
         </div>
         <div className="flex flex-wrap gap-3">
           <Link
-            href={`/workspace/${orgSlug}/projects`}
+            href={`/workspace/${orgSlug}/autonomous`}
             className="inline-flex min-h-[44px] items-center gap-2 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2 text-xs font-semibold tracking-[0.12em] text-[var(--obsidian)] uppercase transition-colors hover:bg-[var(--deep-antique-gold)]"
           >
-            Manage Projects
+            Autonomous Ops
             <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+          <Link
+            href={`/workspace/${orgSlug}/projects`}
+            className="inline-flex min-h-[44px] items-center gap-2 border border-[var(--charcoal)] bg-[var(--charcoal)]/40 px-4 py-2 text-xs tracking-[0.12em] text-[var(--champagne)] uppercase transition-colors hover:border-[var(--antique-gold)]/50"
+          >
+            Manage Projects
           </Link>
           <Link
             href={`/workspace/${orgSlug}/settings/appearance`}

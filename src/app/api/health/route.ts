@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { hasServiceRoleKeyConfigured } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -11,9 +12,18 @@ export async function GET() {
       process.env.OAUTH_TOKEN_ENCRYPTION_KEY.length >= 16
   );
   const googleOAuthEnvConfigured = Boolean(
-    process.env.GOOGLE_OAUTH_CLIENT_ID && process.env.GOOGLE_OAUTH_CLIENT_SECRET
+    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
   );
   const tavilyConfigured = Boolean(process.env.TAVILY_API_KEY);
+  const searchConfigured = Boolean(
+    process.env.TAVILY_API_KEY ||
+      process.env.SERPER_API_KEY ||
+      process.env.GEMINI_API_KEY
+  );
+  const serviceRoleConfigured = hasServiceRoleKeyConfigured();
+  const cronSecretConfigured = Boolean(
+    process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 16
+  );
 
   let supabaseReachable = false;
   if (supabaseUrl && supabaseAnonKey) {
@@ -53,6 +63,9 @@ export async function GET() {
         encryptionKeyConfigured,
         googleOAuthEnvConfigured,
         tavilyConfigured,
+        searchConfigured,
+        serviceRoleConfigured,
+        cronSecretConfigured,
       },
     },
     {

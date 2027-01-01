@@ -7,6 +7,7 @@ import {
   Award,
   BarChart3,
   BookOpen,
+  Bot,
   Building2,
   ChevronDown,
   FileText,
@@ -62,6 +63,7 @@ export function WorkspaceShell({
 
   const primaryNav = [
     { href: base, label: "Overview", icon: LayoutDashboard, exact: true },
+    { href: `${base}/autonomous`, label: "Autonomous Ops", icon: Bot },
     { href: `${base}/projects`, label: "Projects", icon: FolderKanban },
     { href: `${base}/knowledge`, label: "Knowledge & Docs", icon: FileText },
     { href: `${base}/leads`, label: "Leads & Research", icon: Target },

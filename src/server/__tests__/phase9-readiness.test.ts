@@ -72,7 +72,17 @@ describe("Phase 9 — Production Security, Resilience & Readiness", () => {
       const rel = path.relative(process.cwd(), routeFile);
       const src = fs.readFileSync(routeFile, "utf8");
 
-      // Service role bypass must never be used in API handlers
+      if (rel === "src/app/api/cron/orchestrator/route.ts") {
+        expect(src, `${rel} must verify CRON_SECRET Bearer auth`).toMatch(
+          /CRON_SECRET/
+        );
+        expect(src, `${rel} must compare Bearer token`).toMatch(
+          /Bearer \$\{cronSecret\}/
+        );
+        continue;
+      }
+
+      // Service role bypass must never be used in interactive user/workspace API handlers
       expect(src, `${rel} must not use SUPABASE_SERVICE_ROLE_KEY`).not.toMatch(
         /SUPABASE_SERVICE_ROLE_KEY|createServiceRoleClient/
       );

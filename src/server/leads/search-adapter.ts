@@ -184,12 +184,142 @@ export async function fetchDirectWebsiteHit(
   };
 }
 
+export async function enrichWebsiteContactDetails(
+  websiteUrl: string
+): Promise<ExternalSearchHit[]> {
+  const homepage = await fetchDirectWebsiteHit(websiteUrl);
+  const hits: ExternalSearchHit[] = [homepage];
+
+  if (homepage.discoveredEmails.length > 0) {
+    return hits;
+  }
+
+  // Try /contact and /about on the exact same origin to locate public contact emails
+  try {
+    const base = assertSafeExternalUrl(homepage.url);
+    const candidates = [`${base.origin}/contact`, `${base.origin}/contact-us`, `${base.origin}/about`];
+    const results = await Promise.allSettled(
+      candidates.map((u) => fetchDirectWebsiteHit(u))
+    );
+    for (const res of results) {
+      if (res.status === "fulfilled") {
+        hits.push(res.value);
+      }
+    }
+  } catch {
+    // Ignore secondary contact-page fetch failures
+  }
+
+  return hits;
+}
+
+export class GeminiGoogleSearchAdapter implements SearchProviderAdapter {
+  readonly providerName = "gemini_google_search";
+  constructor(private readonly apiKey: string) {}
+
+  async search(query: string, maxResults: number): Promise<ExternalSearchHit[]> {
+    const { GoogleGenAI } = await import("@google/genai");
+    const { getModelFallbackChain, isModelFallbackEligibleError } = await import(
+      "@/server/gemini/client"
+    );
+
+    const ai = new GoogleGenAI({ apiKey: this.apiKey });
+    const models = getModelFallbackChain("gemini-helium");
+    let responseText = "";
+    const groundedChunks: Array<{ uri: string; title: string }> = [];
+    let lastError: unknown;
+
+    for (let idx = 0; idx < models.length; idx++) {
+      const model = models[idx];
+      try {
+        const res = await ai.models.generateContent({
+          model,
+          contents: [
+            `Find ${Math.min(Math.max(maxResults, 1), 15)} real, verifiable organisations matching this search query:`,
+            query,
+            "Return concise factual summaries citing official organisation websites only. Do not invent email addresses or contacts.",
+          ].join("\n\n"),
+          config: {
+            tools: [{ googleSearch: {} }],
+            maxOutputTokens: 2048,
+          },
+        });
+
+        responseText = res.text ?? "";
+        const chunks = res.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
+        for (const chunk of chunks) {
+          const uri = chunk.web?.uri?.trim();
+          const title = chunk.web?.title?.trim() ?? "";
+          if (uri && uri.startsWith("http")) {
+            groundedChunks.push({ uri, title });
+          }
+        }
+        lastError = null;
+        break;
+      } catch (err) {
+        lastError = err;
+        if (idx < models.length - 1 && isModelFallbackEligibleError(err)) {
+          continue;
+        }
+        throw err;
+      }
+    }
+
+    if (lastError && groundedChunks.length === 0 && !responseText) {
+      throw lastError instanceof Error
+        ? lastError
+        : new Error("Gemini Google Search grounding failed.");
+    }
+
+    // Deduplicate grounded URIs and fetch safe public pages to resolve redirects & verify emails
+    const uniqueChunks = Array.from(
+      new Map(groundedChunks.map((c) => [c.uri, c])).values()
+    ).slice(0, Math.min(Math.max(maxResults, 4), 10));
+
+    const hits: ExternalSearchHit[] = [];
+    if (uniqueChunks.length > 0) {
+      const fetched = await Promise.allSettled(
+        uniqueChunks.map(async (chunk) => {
+          try {
+            const direct = await fetchDirectWebsiteHit(chunk.uri);
+            return {
+              ...direct,
+              title: direct.title || chunk.title,
+              provider: this.providerName,
+            } satisfies ExternalSearchHit;
+          } catch {
+            assertSafeExternalUrl(chunk.uri);
+            return {
+              url: chunk.uri,
+              title: chunk.title || chunk.uri,
+              snippet: responseText.slice(0, 1500),
+              discoveredEmails: [],
+              provider: this.providerName,
+            } satisfies ExternalSearchHit;
+          }
+        })
+      );
+
+      for (const item of fetched) {
+        if (item.status === "fulfilled") {
+          hits.push(item.value);
+        }
+      }
+    }
+
+    return hits.slice(0, maxResults);
+  }
+}
+
 export function resolveConfiguredSearchAdapter(): SearchProviderAdapter | null {
   if (process.env.TAVILY_API_KEY) {
     return new TavilySearchAdapter(process.env.TAVILY_API_KEY);
   }
   if (process.env.SERPER_API_KEY) {
     return new SerperSearchAdapter(process.env.SERPER_API_KEY);
+  }
+  if (process.env.GEMINI_API_KEY) {
+    return new GeminiGoogleSearchAdapter(process.env.GEMINI_API_KEY);
   }
   return null;
 }
@@ -220,8 +350,7 @@ export async function runCachedExternalSearch(params: {
       };
     }
 
-    const hit = await fetchDirectWebsiteHit(params.websiteUrl);
-    const hits = [hit];
+    const hits = await enrichWebsiteContactDetails(params.websiteUrl);
     await params.supabase.from("research_cache").upsert(
       {
         organisation_id: params.organisationId,
@@ -239,7 +368,7 @@ export async function runCachedExternalSearch(params: {
   const adapter = resolveConfiguredSearchAdapter();
   if (!adapter) {
     throw new Error(
-      "External keyword search provider is not configured (missing TAVILY_API_KEY or SERPER_API_KEY). Configure a search key on the server or provide a direct company website URL."
+      "External keyword search provider is not configured (missing TAVILY_API_KEY, SERPER_API_KEY, and GEMINI_API_KEY). Configure a search key on the server or provide a direct company website URL."
     );
   }
 
