@@ -812,3 +812,219 @@ export interface OperationalReportData {
     }>;
   };
 }
+
+export type ApplicationProgrammeType =
+  | "grant"
+  | "accelerator"
+  | "incubator"
+  | "funding"
+  | "competition"
+  | "sponsorship"
+  | "institutional";
+
+export type ApplicationStatus =
+  | "researching"
+  | "screenshots_uploaded"
+  | "questions_extracted"
+  | "drafting"
+  | "awaiting_information"
+  | "under_review"
+  | "ready_for_submission"
+  | "submitted"
+  | "successful"
+  | "unsuccessful"
+  | "withdrawn";
+
+export type ApplicationIdentificationSource =
+  | "screenshot"
+  | "prompt"
+  | "manual"
+  | "url";
+
+export interface ConsistencyConflictItem {
+  category:
+    | "financial_figures"
+    | "dates"
+    | "company_description"
+    | "team_size"
+    | "product_status"
+    | "unsupported_traction"
+    | "unsupported_claims"
+    | "milestones";
+  severity: "high" | "medium" | "low";
+  summary: string;
+  affectedQuestionIds: string[];
+  recommendedResolution: string;
+}
+
+export interface ApplicationConsistencyReport {
+  checkedAt: string | null;
+  hasConflicts: boolean;
+  overallStatus: "consistent" | "conflicts_detected" | "unchecked";
+  conflicts: ConsistencyConflictItem[];
+  notes: string;
+}
+
+export interface ApplicationProgrammeRecord {
+  id: string;
+  organisation_id: string;
+  name: string;
+  programme_type: ApplicationProgrammeType;
+  official_url: string | null;
+  description: string;
+  eligibility_notes: string;
+  metadata: Record<string, unknown>;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApplicationRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  programme_id: string | null;
+  programme_name: string;
+  programme_type: ApplicationProgrammeType;
+  identification_confidence: number | null;
+  identification_source: ApplicationIdentificationSource;
+  identification_notes: string;
+  application_url: string | null;
+  status: ApplicationStatus;
+  consistency_report: ApplicationConsistencyReport | Record<string, unknown>;
+  working_facts: Record<string, string>;
+  version_number: number;
+  submitted_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApplicationScreenshotRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  application_id: string;
+  storage_bucket: string;
+  storage_path: string;
+  file_name: string;
+  mime_type: "image/png" | "image/jpeg" | "image/webp";
+  byte_size: number;
+  sha256: string;
+  display_order: number;
+  is_duplicate: boolean;
+  duplicate_of_id: string | null;
+  ocr_status: "pending" | "processing" | "completed" | "failed";
+  raw_ocr_text: string;
+  corrected_ocr_text: string | null;
+  detected_programme_name: string | null;
+  extracted_metadata: Record<string, unknown>;
+  ocr_error: string | null;
+  uploaded_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApplicationQuestionRecord {
+  id: string;
+  organisation_id: string;
+  application_id: string;
+  screenshot_id: string | null;
+  page_number: number | null;
+  section_name: string;
+  question_order: number;
+  question_text: string;
+  instructions: string;
+  word_limit: number | null;
+  character_limit: number | null;
+  is_required: boolean;
+  multiple_choice_options: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApplicationAnswerRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  application_id: string;
+  question_id: string;
+  proposed_answer: string;
+  final_answer: string;
+  word_count: number;
+  character_count: number;
+  within_limits: boolean;
+  confidence: number | null;
+  evidence_sufficiency: "sufficient" | "partial" | "insufficient";
+  unsupported_flags: string[];
+  missing_info_summary: string;
+  status: "draft" | "needs_info" | "edited" | "approved";
+  model: string | null;
+  writing_profile_id: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApplicationEvidenceRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  application_id: string;
+  answer_id: string;
+  document_id: string | null;
+  document_version_id: string | null;
+  chunk_id: string | null;
+  document_title: string;
+  page_number: number | null;
+  section_title: string | null;
+  excerpt: string;
+  similarity: number | null;
+  created_at: string;
+}
+
+export interface ApplicationMissingInfoRecord {
+  id: string;
+  organisation_id: string;
+  project_id: string | null;
+  application_id: string;
+  question_id: string | null;
+  missing_fact_key: string;
+  targeted_question: string;
+  explanation: string;
+  resolution_type: "answered" | "no" | "not_applicable" | null;
+  user_response: string | null;
+  reusable_within_app: boolean;
+  status: "open" | "resolved";
+  resolved_by: string | null;
+  resolved_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApplicationReviewRecord {
+  id: string;
+  organisation_id: string;
+  application_id: string;
+  reviewer_id: string | null;
+  review_type: "answer_review" | "batch_approval" | "consistency_check";
+  decision: "approved" | "changes_requested" | "flagged";
+  notes: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface ApplicationHistoryRecord {
+  id: string;
+  organisation_id: string;
+  application_id: string;
+  actor_user_id: string | null;
+  event_type: string;
+  from_status: string | null;
+  to_status: string | null;
+  summary: string;
+  snapshot: Record<string, unknown>;
+  created_at: string;
+}
+

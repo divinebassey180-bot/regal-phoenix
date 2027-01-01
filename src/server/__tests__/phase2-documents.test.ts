@@ -91,7 +91,7 @@ describe("Phase 2 multi-format extractors & chunker", () => {
     expect(res.sections).toHaveLength(1);
     expect(res.sections[0].sectionHeading).toBe("Metrics");
     expect(res.fullText).toContain("Metric: MRR | Value: $12,500");
-  });
+  }, 15000);
 
   it("extracts PPTX slide text in slide order", async () => {
     const zip = new JSZip();

@@ -1,5 +1,8 @@
 import { requireWorkspacePage } from "@/server/auth/context";
-import { ModuleStageNotice } from "@/components/workspace/ModuleStageNotice";
+import { hasPermission } from "@/server/security/rbac";
+import { listOrganisationProjects } from "@/server/tenancy/service";
+import { listApplications } from "@/server/grants/service";
+import { GrantsClient } from "@/components/workspace/GrantsClient";
 
 export const dynamic = "force-dynamic";
 
@@ -11,19 +14,30 @@ export default async function GrantsModulePage({
   const { orgSlug } = await params;
   const ctx = await requireWorkspacePage(orgSlug);
 
+  const [applications, projects] = await Promise.all([
+    listApplications(ctx),
+    listOrganisationProjects(ctx),
+  ]);
+
+  const canManage = hasPermission(
+    ctx.role.key,
+    ctx.role.permissions,
+    "grants.manage"
+  );
+  const canApprove = hasPermission(
+    ctx.role.key,
+    ctx.role.permissions,
+    "grants.approve"
+  );
+
   return (
-    <ModuleStageNotice
+    <GrantsClient
       orgSlug={orgSlug}
       organisationName={ctx.organisation.name}
-      phase="Phase 7"
-      title="Grants & Accelerator Application Intelligence"
-      description="First-class screenshot ingestion, OCR question extraction, programme identification, evidence-grounded answers, and consistency auditing."
-      plannedCapabilities={[
-        "Multi-screenshot upload, duplicate detection & reordering",
-        "Gemini Vision question & word/character limit extraction",
-        "Evidence-grounded answers with citations & missing-fact workflow",
-        "Cross-application consistency checks & structured answer export",
-      ]}
+      initialApplications={applications}
+      projects={projects}
+      canManage={canManage}
+      canApprove={canApprove}
     />
   );
 }

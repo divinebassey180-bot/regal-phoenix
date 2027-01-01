@@ -420,3 +420,126 @@ export async function generateStructuredJson<T>(params: {
     throw err;
   }
 }
+
+export async function generateGeminiVisionStructuredJson<T>(params: {
+  supabase: SupabaseClient;
+  organisationId: string;
+  projectId?: string | null;
+  userId: string;
+  taskType: GeminiTaskType;
+  tierOverride?: GeminiRoutingTier;
+  systemInstruction: string;
+  prompt: string;
+  imageBuffer: Buffer;
+  mimeType: "image/png" | "image/jpeg" | "image/webp";
+  jsonSchema: Record<string, unknown>;
+  zodSchema: z.ZodType<T>;
+  maxOutputTokens?: number;
+  timeoutMs?: number;
+}): Promise<{
+  data: T;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+}> {
+  const rate = checkOrganisationRateLimit(params.organisationId);
+  if (!rate.allowed) {
+    throw new AiRateLimitError(
+      `Organisation AI rate limit reached. Retry in ${Math.ceil(
+        rate.retryAfterMs / 1000
+      )}s.`
+    );
+  }
+
+  const quota = await checkOrganisationAiQuota(
+    params.supabase,
+    params.organisationId
+  );
+  if (!quota.allowed) {
+    throw new AiQuotaExceededError(
+      `Organisation monthly AI quota exceeded (${quota.usedTokens.toLocaleString()} / ${quota.tokenLimit.toLocaleString()} tokens).`
+    );
+  }
+
+  const model = routeModelForTask(params.taskType, params.tierOverride);
+  const ai = getGeminiClient();
+  const startedAt = Date.now();
+  const base64Data = params.imageBuffer.toString("base64");
+
+  try {
+    const interaction = await ai.interactions.create(
+      {
+        model,
+        input: [
+          { type: "text", text: params.prompt },
+          {
+            type: "image",
+            data: base64Data,
+            mime_type: params.mimeType,
+          },
+        ],
+        system_instruction: params.systemInstruction,
+        generation_config: {
+          max_output_tokens: params.maxOutputTokens ?? 3500,
+        },
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: params.jsonSchema,
+        },
+      },
+      {
+        timeout: params.timeoutMs ?? 60_000,
+      }
+    );
+
+    const rawText = interaction.output_text?.trim() ?? "{}";
+    const parsedJson = JSON.parse(rawText);
+    const validated = params.zodSchema.parse(parsedJson);
+
+    const inputTokens =
+      interaction.usage?.total_input_tokens ??
+      Math.ceil(params.imageBuffer.length / 512) +
+        estimateTokenCount(params.systemInstruction + params.prompt);
+    const outputTokens =
+      interaction.usage?.total_output_tokens ?? estimateTokenCount(rawText);
+
+    await recordAiUsage(params.supabase, {
+      organisationId: params.organisationId,
+      projectId: params.projectId,
+      userId: params.userId,
+      model,
+      taskType: params.taskType,
+      inputTokens,
+      outputTokens,
+      latencyMs: Date.now() - startedAt,
+      status: "completed",
+    });
+
+    return {
+      data: validated,
+      model,
+      inputTokens,
+      outputTokens,
+    };
+  } catch (err) {
+    const errMsg =
+      err instanceof Error
+        ? err.message
+        : "Multimodal vision JSON generation failed.";
+    await recordAiUsage(params.supabase, {
+      organisationId: params.organisationId,
+      projectId: params.projectId,
+      userId: params.userId,
+      model,
+      taskType: params.taskType,
+      inputTokens: Math.ceil(params.imageBuffer.length / 512) + 200,
+      outputTokens: 0,
+      latencyMs: Date.now() - startedAt,
+      status: "failed",
+      errorMessage: errMsg,
+    });
+    throw err;
+  }
+}
+
