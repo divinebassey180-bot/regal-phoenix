@@ -184,7 +184,7 @@ export function ProjectsClient({
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center gap-2 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2.5 text-xs font-semibold tracking-[0.12em] text-[var(--obsidian)] uppercase transition-colors hover:bg-[var(--deep-antique-gold)]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2.5 text-xs font-semibold tracking-[0.12em] text-[var(--obsidian)] uppercase transition-colors hover:bg-[var(--deep-antique-gold)] sm:w-auto"
           >
             <FolderPlus className="h-4 w-4" />
             New Project
@@ -201,7 +201,7 @@ export function ProjectsClient({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search projects by name or description..."
-            className="w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/30 py-2.5 pr-4 pl-10 text-xs text-[var(--ivory)] outline-none focus:border-[var(--antique-gold)]"
+            className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/30 py-2.5 pr-4 pl-10 text-xs text-[var(--ivory)] outline-none focus:border-[var(--antique-gold)]"
           />
         </div>
 
@@ -209,7 +209,7 @@ export function ProjectsClient({
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           aria-label="Filter projects by status"
-          className="border border-[var(--charcoal)] bg-[var(--charcoal)]/30 px-4 py-2.5 text-xs text-[var(--ivory)] outline-none focus:border-[var(--antique-gold)]"
+          className="min-h-[44px] border border-[var(--charcoal)] bg-[var(--charcoal)]/30 px-4 py-2.5 text-xs text-[var(--ivory)] outline-none focus:border-[var(--antique-gold)]"
         >
           <option value="all">All Statuses</option>
           <option value="active">Active</option>
@@ -237,15 +237,15 @@ export function ProjectsClient({
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <h2 className="font-display text-base font-semibold text-[var(--ivory)]">
                       {project.name}
                     </h2>
-                    <p className="mt-0.5 text-[11px] text-[var(--antique-gold)]">
+                    <p className="mt-0.5 truncate text-[11px] text-[var(--antique-gold)]">
                       /{project.slug}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                     {project.visibility === "restricted" && (
                       <span className="inline-flex items-center gap-1 border border-[var(--antique-gold)]/40 bg-[var(--antique-gold)]/10 px-2 py-0.5 text-[10px] tracking-[0.1em] text-[var(--champagne)] uppercase">
                         <Lock className="h-2.5 w-2.5" />
@@ -265,7 +265,7 @@ export function ProjectsClient({
 
               {canManage && (
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--charcoal)] pt-4">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <select
                       value={project.status}
                       onChange={(e) =>
@@ -275,7 +275,7 @@ export function ProjectsClient({
                         )
                       }
                       aria-label={`Change status for ${project.name}`}
-                      className="border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-1.5 text-[11px] text-[var(--ivory)] outline-none focus:border-[var(--antique-gold)]"
+                      className="min-h-[44px] border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-[11px] text-[var(--ivory)] outline-none focus:border-[var(--antique-gold)]"
                     >
                       <option value="active">Active</option>
                       <option value="paused">Paused</option>
@@ -286,9 +286,9 @@ export function ProjectsClient({
                     <button
                       type="button"
                       onClick={() => handleVisibilityToggle(project)}
-                      className="inline-flex items-center gap-1 border border-[var(--charcoal)] px-2.5 py-1.5 text-[11px] text-[var(--muted-ivory)] hover:border-[var(--antique-gold)]/50 hover:text-[var(--ivory)]"
+                      className="inline-flex min-h-[44px] items-center gap-1 border border-[var(--charcoal)] px-3 py-2 text-[11px] text-[var(--muted-ivory)] hover:border-[var(--antique-gold)]/50 hover:text-[var(--ivory)]"
                     >
-                      <Settings2 className="h-3 w-3" />
+                      <Settings2 className="h-3.5 w-3.5" />
                       {project.visibility === "organisation"
                         ? "Make Restricted"
                         : "Make Org-Wide"}
@@ -298,9 +298,9 @@ export function ProjectsClient({
                   <button
                     type="button"
                     onClick={() => openProjectAccessModal(project)}
-                    className="inline-flex items-center gap-1.5 border border-[var(--antique-gold)]/40 bg-[var(--antique-gold)]/10 px-3 py-1.5 text-[11px] text-[var(--champagne)] hover:bg-[var(--antique-gold)] hover:text-[var(--obsidian)]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 border border-[var(--antique-gold)]/40 bg-[var(--antique-gold)]/10 px-3.5 py-2 text-[11px] text-[var(--champagne)] hover:bg-[var(--antique-gold)] hover:text-[var(--obsidian)]"
                   >
-                    <Users className="h-3 w-3" />
+                    <Users className="h-3.5 w-3.5" />
                     Access
                   </button>
                 </div>
@@ -313,19 +313,20 @@ export function ProjectsClient({
       {/* Create Project Modal */}
       {createOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-0 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md border border-[var(--antique-gold)]/35 bg-[var(--obsidian)] p-6">
-            <div className="flex items-center justify-between border-b border-[var(--charcoal)] pb-4">
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto border border-[var(--antique-gold)]/35 bg-[var(--obsidian)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
+            <div className="flex items-center justify-between border-b border-[var(--charcoal)] pb-3">
               <h2 className="font-display text-base font-medium text-[var(--ivory)]">
                 Create Project
               </h2>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="text-[var(--muted-ivory)]"
+                aria-label="Close create project modal"
+                className="flex h-11 w-11 items-center justify-center text-[var(--muted-ivory)] hover:text-[var(--ivory)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -352,7 +353,7 @@ export function ProjectsClient({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Y Combinator S27 Application"
-                  className="mt-2 w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3.5 py-2.5 text-sm text-[var(--ivory)] outline-none focus:border-[var(--antique-gold)]"
+                  className="mt-2 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3.5 py-2.5 text-sm text-[var(--ivory)] outline-none focus:border-[var(--antique-gold)]"
                 />
               </div>
 
@@ -368,7 +369,7 @@ export function ProjectsClient({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-[11px] tracking-[0.14em] text-[var(--muted-ivory)] uppercase">
                     Visibility
@@ -378,7 +379,7 @@ export function ProjectsClient({
                     onChange={(e) =>
                       setVisibility(e.target.value as ProjectVisibility)
                     }
-                    className="mt-2 w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2.5 text-xs text-[var(--ivory)]"
+                    className="mt-2 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2.5 text-xs text-[var(--ivory)]"
                   >
                     <option value="organisation">Organisation-wide</option>
                     <option value="restricted">Restricted Members</option>
@@ -392,7 +393,7 @@ export function ProjectsClient({
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-                    className="mt-2 w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2.5 text-xs text-[var(--ivory)]"
+                    className="mt-2 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2.5 text-xs text-[var(--ivory)]"
                   >
                     <option value="active">Active</option>
                     <option value="paused">Paused</option>
@@ -401,18 +402,18 @@ export function ProjectsClient({
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setCreateOpen(false)}
-                  className="border border-[var(--charcoal)] px-4 py-2 text-xs text-[var(--muted-ivory)] uppercase"
+                  className="min-h-[44px] border border-[var(--charcoal)] px-4 py-2 text-xs text-[var(--muted-ivory)] uppercase"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2 text-xs font-semibold text-[var(--obsidian)] uppercase disabled:opacity-50"
+                  className="min-h-[44px] border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2 text-xs font-semibold text-[var(--obsidian)] uppercase disabled:opacity-50"
                 >
                   {submitting ? "Creating..." : "Create Project"}
                 </button>
@@ -425,12 +426,12 @@ export function ProjectsClient({
       {/* Project Access Modal */}
       {selectedProject && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-0 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-lg border border-[var(--antique-gold)]/35 bg-[var(--obsidian)] p-6">
-            <div className="flex items-center justify-between border-b border-[var(--charcoal)] pb-4">
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto border border-[var(--antique-gold)]/35 bg-[var(--obsidian)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
+            <div className="flex items-center justify-between border-b border-[var(--charcoal)] pb-3">
               <div>
                 <p className="text-[10px] tracking-[0.18em] text-[var(--antique-gold)] uppercase">
                   Project Access Control
@@ -442,7 +443,8 @@ export function ProjectsClient({
               <button
                 type="button"
                 onClick={() => setSelectedProject(null)}
-                className="text-[var(--muted-ivory)]"
+                aria-label="Close project access modal"
+                className="flex h-11 w-11 items-center justify-center text-[var(--muted-ivory)] hover:text-[var(--ivory)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -455,7 +457,7 @@ export function ProjectsClient({
               <select
                 value={assignUserId}
                 onChange={(e) => setAssignUserId(e.target.value)}
-                className="flex-1 border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
+                className="min-h-[44px] flex-1 border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
               >
                 {members.map((m) => (
                   <option key={m.user_id} value={m.user_id}>
@@ -470,7 +472,7 @@ export function ProjectsClient({
                     e.target.value as "lead" | "contributor" | "viewer"
                   )
                 }
-                className="border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
+                className="min-h-[44px] border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
               >
                 <option value="lead">Lead</option>
                 <option value="contributor">Contributor</option>
@@ -478,7 +480,7 @@ export function ProjectsClient({
               </select>
               <button
                 type="submit"
-                className="border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2 text-xs font-semibold text-[var(--obsidian)] uppercase"
+                className="min-h-[44px] border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2 text-xs font-semibold text-[var(--obsidian)] uppercase"
               >
                 Assign
               </button>

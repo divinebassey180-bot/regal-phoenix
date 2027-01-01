@@ -452,11 +452,11 @@ export function ReportsAndSheetsClient({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setActiveTab("reports")}
-            className={`inline-flex items-center gap-1.5 border px-4 py-2 text-xs tracking-[0.1em] uppercase ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 border px-4 py-2 text-xs tracking-[0.1em] uppercase ${
               activeTab === "reports"
                 ? "border-[var(--antique-gold)] bg-[var(--antique-gold)]/20 text-[var(--champagne)]"
                 : "border-[var(--charcoal)] text-[var(--muted-ivory)]"
@@ -468,7 +468,7 @@ export function ReportsAndSheetsClient({
           <button
             type="button"
             onClick={() => setActiveTab("sheets")}
-            className={`inline-flex items-center gap-1.5 border px-4 py-2 text-xs tracking-[0.1em] uppercase ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 border px-4 py-2 text-xs tracking-[0.1em] uppercase ${
               activeTab === "sheets"
                 ? "border-[var(--antique-gold)] bg-[var(--antique-gold)]/20 text-[var(--champagne)]"
                 : "border-[var(--charcoal)] text-[var(--muted-ivory)]"
@@ -507,21 +507,21 @@ export function ReportsAndSheetsClient({
                 <div className="flex flex-wrap items-center gap-2">
                   <a
                     href={csvDownloadUrl("reports")}
-                    className="inline-flex items-center gap-1 border border-[var(--charcoal)] px-2.5 py-1 text-[11px] text-[var(--champagne)] uppercase hover:border-[var(--antique-gold)]"
+                    className="inline-flex min-h-[44px] items-center gap-1 border border-[var(--charcoal)] px-3 py-2 text-[11px] text-[var(--champagne)] uppercase hover:border-[var(--antique-gold)]"
                   >
                     <Download className="h-3 w-3" />
                     KPIs CSV
                   </a>
                   <a
                     href={csvDownloadUrl("leads")}
-                    className="inline-flex items-center gap-1 border border-[var(--charcoal)] px-2.5 py-1 text-[11px] text-[var(--champagne)] uppercase hover:border-[var(--antique-gold)]"
+                    className="inline-flex min-h-[44px] items-center gap-1 border border-[var(--charcoal)] px-3 py-2 text-[11px] text-[var(--champagne)] uppercase hover:border-[var(--antique-gold)]"
                   >
                     <Download className="h-3 w-3" />
                     Leads CSV
                   </a>
                   <a
                     href={csvDownloadUrl("campaigns")}
-                    className="inline-flex items-center gap-1 border border-[var(--charcoal)] px-2.5 py-1 text-[11px] text-[var(--champagne)] uppercase hover:border-[var(--antique-gold)]"
+                    className="inline-flex min-h-[44px] items-center gap-1 border border-[var(--charcoal)] px-3 py-2 text-[11px] text-[var(--champagne)] uppercase hover:border-[var(--antique-gold)]"
                   >
                     <Download className="h-3 w-3" />
                     Campaigns CSV
@@ -539,7 +539,7 @@ export function ReportsAndSheetsClient({
                   type="date"
                   value={dateFrom}
                   onChange={(e) => setDateFrom(e.target.value)}
-                  className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-1.5 text-[var(--ivory)]"
+                  className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-[var(--ivory)]"
                 />
               </div>
               <div>
@@ -550,7 +550,7 @@ export function ReportsAndSheetsClient({
                   type="date"
                   value={dateTo}
                   onChange={(e) => setDateTo(e.target.value)}
-                  className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-1.5 text-[var(--ivory)]"
+                  className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-[var(--ivory)]"
                 />
               </div>
               <div>
@@ -560,7 +560,7 @@ export function ReportsAndSheetsClient({
                 <select
                   value={filterProjectId}
                   onChange={(e) => setFilterProjectId(e.target.value)}
-                  className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-1.5 text-[var(--ivory)]"
+                  className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-[var(--ivory)]"
                 >
                   <option value="">All accessible projects</option>
                   {projects.map((p) => (
@@ -577,7 +577,7 @@ export function ReportsAndSheetsClient({
                 <select
                   value={filterCampaignId}
                   onChange={(e) => setFilterCampaignId(e.target.value)}
-                  className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-1.5 text-[var(--ivory)]"
+                  className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-[var(--ivory)]"
                 >
                   <option value="">All campaigns</option>
                   {campaigns.map((c) => (
@@ -592,7 +592,7 @@ export function ReportsAndSheetsClient({
                   type="button"
                   onClick={applyReportFilters}
                   disabled={loadingReport}
-                  className="w-full border border-[var(--antique-gold)] bg-[var(--antique-gold)]/20 px-3 py-1.5 text-[11px] font-medium text-[var(--champagne)] uppercase disabled:opacity-50"
+                  className="min-h-[44px] w-full border border-[var(--antique-gold)] bg-[var(--antique-gold)]/20 px-3 py-2 text-[11px] font-medium text-[var(--champagne)] uppercase disabled:opacity-50"
                 >
                   {loadingReport ? "Refreshing..." : "Apply Filters"}
                 </button>
@@ -674,9 +674,9 @@ export function ReportsAndSheetsClient({
             </div>
           </section>
 
-          {/* Campaign Outcomes & AI Usage Tables */}
+          {/* Campaign Outcomes & AI Usage */}
           <section className="grid gap-6 lg:grid-cols-2">
-            <div className="border border-[var(--charcoal)] bg-[var(--obsidian)]/60 p-5 space-y-3">
+            <div className="border border-[var(--charcoal)] bg-[var(--obsidian)]/60 p-4 sm:p-5 space-y-3">
               <h2 className="text-xs font-semibold tracking-[0.14em] text-[var(--champagne)] uppercase">
                 Campaign Outcomes ({report.campaignOutcomes.length})
               </h2>
@@ -685,40 +685,65 @@ export function ReportsAndSheetsClient({
                   No campaigns match the active filters.
                 </p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-[var(--charcoal)] text-[10px] text-[var(--muted-ivory)]/70 uppercase">
-                        <th className="py-2 pr-3">Campaign</th>
-                        <th className="py-2 pr-3">Status</th>
-                        <th className="py-2 pr-3">Assigned</th>
-                        <th className="py-2 pr-3">Sent</th>
-                        <th className="py-2 pr-3">Replied</th>
-                        <th className="py-2">Qualified</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--charcoal)]">
-                      {report.campaignOutcomes.map((c) => (
-                        <tr key={c.campaignId}>
-                          <td className="py-2 pr-3 font-medium text-[var(--ivory)]">
+                <>
+                  <div className="space-y-2.5 md:hidden">
+                    {report.campaignOutcomes.map((c) => (
+                      <div
+                        key={c.campaignId}
+                        className="border border-[var(--charcoal)] bg-[var(--obsidian)] p-3 text-xs space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium text-[var(--ivory)]">
                             {c.campaignName}
-                          </td>
-                          <td className="py-2 pr-3 text-[var(--champagne)] uppercase">
+                          </span>
+                          <span className="text-[10px] text-[var(--champagne)] uppercase">
                             {c.status}
-                          </td>
-                          <td className="py-2 pr-3">{c.assignedLeads}</td>
-                          <td className="py-2 pr-3">{c.sentCount}</td>
-                          <td className="py-2 pr-3">{c.repliedCount}</td>
-                          <td className="py-2">{c.qualifiedCount}</td>
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-4 gap-1 text-[11px] text-[var(--muted-ivory)]/80">
+                          <span>Assgn: {c.assignedLeads}</span>
+                          <span>Sent: {c.sentCount}</span>
+                          <span>Reply: {c.repliedCount}</span>
+                          <span>Qual: {c.qualifiedCount}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="hidden overflow-x-auto md:block">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-[var(--charcoal)] text-[10px] text-[var(--muted-ivory)]/70 uppercase">
+                          <th className="py-2 pr-3">Campaign</th>
+                          <th className="py-2 pr-3">Status</th>
+                          <th className="py-2 pr-3">Assigned</th>
+                          <th className="py-2 pr-3">Sent</th>
+                          <th className="py-2 pr-3">Replied</th>
+                          <th className="py-2">Qualified</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--charcoal)]">
+                        {report.campaignOutcomes.map((c) => (
+                          <tr key={c.campaignId}>
+                            <td className="py-2 pr-3 font-medium text-[var(--ivory)]">
+                              {c.campaignName}
+                            </td>
+                            <td className="py-2 pr-3 text-[var(--champagne)] uppercase">
+                              {c.status}
+                            </td>
+                            <td className="py-2 pr-3">{c.assignedLeads}</td>
+                            <td className="py-2 pr-3">{c.sentCount}</td>
+                            <td className="py-2 pr-3">{c.repliedCount}</td>
+                            <td className="py-2">{c.qualifiedCount}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </div>
 
-            <div className="border border-[var(--charcoal)] bg-[var(--obsidian)]/60 p-5 space-y-3">
+            <div className="border border-[var(--charcoal)] bg-[var(--obsidian)]/60 p-4 sm:p-5 space-y-3">
               <h2 className="text-xs font-semibold tracking-[0.14em] text-[var(--champagne)] uppercase">
                 AI Usage by Task Type
               </h2>
@@ -727,32 +752,51 @@ export function ReportsAndSheetsClient({
                   No AI usage records match the active filters.
                 </p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-[var(--charcoal)] text-[10px] text-[var(--muted-ivory)]/70 uppercase">
-                        <th className="py-2 pr-3">Task Type</th>
-                        <th className="py-2 pr-3">Requests</th>
-                        <th className="py-2 pr-3">Tokens</th>
-                        <th className="py-2">Est. Cost</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--charcoal)]">
-                      {report.aiUsage.byTaskType.map((row) => (
-                        <tr key={row.taskType}>
-                          <td className="py-2 pr-3 font-mono text-[var(--champagne)]">
-                            {row.taskType}
-                          </td>
-                          <td className="py-2 pr-3">{row.requests}</td>
-                          <td className="py-2 pr-3">
-                            {row.tokens.toLocaleString()}
-                          </td>
-                          <td className="py-2">\${row.costUsd.toFixed(5)}</td>
+                <>
+                  <div className="space-y-2.5 md:hidden">
+                    {report.aiUsage.byTaskType.map((row) => (
+                      <div
+                        key={row.taskType}
+                        className="border border-[var(--charcoal)] bg-[var(--obsidian)] p-3 text-xs space-y-1"
+                      >
+                        <div className="font-mono text-[11px] text-[var(--champagne)]">
+                          {row.taskType}
+                        </div>
+                        <div className="flex flex-wrap justify-between text-[11px] text-[var(--muted-ivory)]/80">
+                          <span>{row.requests} reqs</span>
+                          <span>{row.tokens.toLocaleString()} tokens</span>
+                          <span>${row.costUsd.toFixed(5)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="hidden overflow-x-auto md:block">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-[var(--charcoal)] text-[10px] text-[var(--muted-ivory)]/70 uppercase">
+                          <th className="py-2 pr-3">Task Type</th>
+                          <th className="py-2 pr-3">Requests</th>
+                          <th className="py-2 pr-3">Tokens</th>
+                          <th className="py-2">Est. Cost</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--charcoal)]">
+                        {report.aiUsage.byTaskType.map((row) => (
+                          <tr key={row.taskType}>
+                            <td className="py-2 pr-3 font-mono text-[var(--champagne)]">
+                              {row.taskType}
+                            </td>
+                            <td className="py-2 pr-3">{row.requests}</td>
+                            <td className="py-2 pr-3">
+                              {row.tokens.toLocaleString()}
+                            </td>
+                            <td className="py-2">${row.costUsd.toFixed(5)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </div>
           </section>

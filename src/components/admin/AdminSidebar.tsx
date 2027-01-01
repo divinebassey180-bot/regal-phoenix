@@ -140,7 +140,7 @@ export function AdminSidebar({ userEmail }: { userEmail: string }) {
 
       {/* Desktop sidebar */}
       <aside className="hidden w-64 shrink-0 border-r border-[#B08D57]/20 bg-[#0B0B0C] lg:block">
-        <div className="sticky top-0 h-screen">{navContent}</div>
+        <div className="sticky top-0 h-dvh">{navContent}</div>
       </aside>
     </>
   );

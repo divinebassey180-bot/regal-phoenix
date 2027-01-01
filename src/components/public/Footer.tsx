@@ -9,7 +9,7 @@ export function Footer({ brandName }: { brandName: string }) {
         </p>
         <Link
           href="/admin"
-          className="tracking-[0.14em] uppercase transition-colors hover:text-[#B08D57]"
+          className="inline-flex min-h-[44px] items-center px-2 tracking-[0.14em] uppercase transition-colors hover:text-[#B08D57]"
         >
           Archive Admin
         </Link>

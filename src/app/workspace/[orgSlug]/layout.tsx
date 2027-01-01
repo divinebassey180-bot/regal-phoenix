@@ -21,8 +21,8 @@ export default async function OrganisationWorkspaceLayout({
   } catch (err) {
     if (err instanceof ForbiddenError) {
       return (
-        <div className="flex min-h-screen flex-col items-center justify-center bg-[#0B0B0C] px-6 text-center text-[#F3EFE6]">
-          <div className="max-w-md border border-red-500/30 bg-[#242426]/30 p-8">
+        <div className="flex min-h-dvh flex-col items-center justify-center bg-[#0B0B0C] px-4 text-center text-[#F3EFE6] sm:px-6">
+          <div className="w-full max-w-md border border-red-500/30 bg-[#242426]/30 p-6 sm:p-8">
             <p className="text-[11px] tracking-[0.2em] text-[#B08D57] uppercase">
               Access Denied
             </p>
@@ -34,7 +34,7 @@ export default async function OrganisationWorkspaceLayout({
             </p>
             <Link
               href="/workspace"
-              className="mt-6 inline-block border border-[#B08D57] bg-[#B08D57] px-5 py-2.5 text-xs font-semibold tracking-[0.14em] text-[#0B0B0C] uppercase"
+              className="mt-6 inline-flex min-h-[44px] items-center justify-center border border-[#B08D57] bg-[#B08D57] px-5 py-2.5 text-xs font-semibold tracking-[0.14em] text-[#0B0B0C] uppercase"
             >
               Go to My Workspaces
             </Link>

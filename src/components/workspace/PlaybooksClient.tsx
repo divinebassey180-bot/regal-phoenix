@@ -270,7 +270,7 @@ export function PlaybooksClient({
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center gap-2 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2.5 text-xs font-semibold tracking-[0.12em] text-[var(--obsidian)] uppercase hover:bg-[var(--deep-antique-gold)]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2.5 text-xs font-semibold tracking-[0.12em] text-[var(--obsidian)] uppercase hover:bg-[var(--deep-antique-gold)] sm:w-auto"
           >
             <Plus className="h-4 w-4" />
             New Playbook
@@ -300,14 +300,14 @@ export function PlaybooksClient({
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left Column: Playbook Selector & Stages */}
         <div className="space-y-6 lg:col-span-7">
-          <div className="border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-5">
+          <div className="border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-4 sm:p-5">
             <label className="block text-[10px] tracking-[0.16em] text-[var(--muted-ivory)]/70 uppercase">
               Select Playbook
             </label>
             <select
               value={selectedBundle?.playbook.id ?? ""}
               onChange={(e) => setSelectedPlaybookId(e.target.value)}
-              className="mt-2 w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-xs text-[var(--ivory)]"
+              className="mt-2 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-xs text-[var(--ivory)]"
             >
               {playbooks.map((b) => (
                 <option key={b.playbook.id} value={b.playbook.id}>
@@ -336,14 +336,14 @@ export function PlaybooksClient({
                 return (
                   <div
                     key={stage.id}
-                    className={`border p-5 ${
+                    className={`border p-4 sm:p-5 ${
                       isCurrent
                         ? "border-[var(--antique-gold)] bg-[var(--charcoal)]/40"
                         : "border-[var(--charcoal)] bg-[var(--charcoal)]/20"
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="border border-[var(--antique-gold)]/40 bg-[var(--obsidian)] px-2 py-0.5 font-mono text-[10px] text-[var(--antique-gold)]">
                           Stage {stage.stage_order}
                         </span>
@@ -372,7 +372,7 @@ export function PlaybooksClient({
                         <p className="text-[10px] tracking-[0.12em] text-[var(--antique-gold)] uppercase">
                           Required Inputs
                         </p>
-                        <p className="mt-1 font-mono text-[10px] text-[var(--ivory)]">
+                        <p className="mt-1 break-words font-mono text-[10px] text-[var(--ivory)]">
                           {stage.required_inputs.join(", ") || "None"}
                         </p>
                       </div>
@@ -380,7 +380,7 @@ export function PlaybooksClient({
                         <p className="text-[10px] tracking-[0.12em] text-emerald-400 uppercase">
                           Allowed Actions
                         </p>
-                        <p className="mt-1 font-mono text-[10px] text-[var(--ivory)]">
+                        <p className="mt-1 break-words font-mono text-[10px] text-[var(--ivory)]">
                           {stage.allowed_actions.join(", ") || "None"}
                         </p>
                       </div>
@@ -388,7 +388,7 @@ export function PlaybooksClient({
                         <p className="text-[10px] tracking-[0.12em] text-red-400 uppercase">
                           Prohibited Actions
                         </p>
-                        <p className="mt-1 font-mono text-[10px] text-red-200">
+                        <p className="mt-1 break-words font-mono text-[10px] text-red-200">
                           {stage.prohibited_actions.join(", ") || "None"}
                         </p>
                       </div>
@@ -405,7 +405,7 @@ export function PlaybooksClient({
           {selectedBundle && (
             <form
               onSubmit={handleStartRun}
-              className="space-y-3 border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-5"
+              className="space-y-3 border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-4 sm:p-5"
             >
               <h2 className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] text-[var(--antique-gold)] uppercase">
                 <Play className="h-3.5 w-3.5" />
@@ -417,12 +417,12 @@ export function PlaybooksClient({
                 value={targetLabel}
                 onChange={(e) => setTargetLabel(e.target.value)}
                 placeholder="Target (e.g. Lagos General Pharmacy Network)"
-                className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2 text-xs text-[var(--ivory)]"
+                className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2 text-xs text-[var(--ivory)]"
               />
               <select
                 value={runProjectId}
                 onChange={(e) => setRunProjectId(e.target.value)}
-                className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2 text-xs text-[var(--ivory)]"
+                className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2 text-xs text-[var(--ivory)]"
               >
                 <option value="">Organisation-wide (no specific project)</option>
                 {projects.map((p) => (
@@ -434,7 +434,7 @@ export function PlaybooksClient({
               <button
                 type="submit"
                 disabled={startingRun}
-                className="w-full border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2 text-xs font-semibold tracking-[0.12em] text-[var(--obsidian)] uppercase hover:bg-[var(--deep-antique-gold)] disabled:opacity-50"
+                className="min-h-[44px] w-full border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2 text-xs font-semibold tracking-[0.12em] text-[var(--obsidian)] uppercase hover:bg-[var(--deep-antique-gold)] disabled:opacity-50"
               >
                 {startingRun ? "Starting..." : "Initialize Run"}
               </button>
@@ -442,7 +442,7 @@ export function PlaybooksClient({
           )}
 
           {/* Active Runs List */}
-          <div className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-5">
+          <div className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-4 sm:p-5">
             <h2 className="text-xs font-medium tracking-[0.18em] text-[var(--antique-gold)] uppercase">
               Active &amp; Recent Runs ({runs.length})
             </h2>
@@ -463,7 +463,7 @@ export function PlaybooksClient({
                       setSelectedPlaybookId(r.playbook_id);
                       setAiAdvice(null);
                     }}
-                    className={`flex w-full items-center justify-between border px-3 py-2 text-left text-xs ${
+                    className={`flex min-h-[44px] w-full items-center justify-between border px-3 py-2 text-left text-xs ${
                       activeRun?.id === r.id
                         ? "border-[var(--antique-gold)] bg-[var(--charcoal)] text-[var(--champagne)]"
                         : "border-[var(--charcoal)] bg-[var(--obsidian)] text-[var(--ivory)]"
@@ -514,14 +514,14 @@ export function PlaybooksClient({
                             }))
                           }
                           placeholder={`Enter ${key}`}
-                          className="mt-1 w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-1.5 text-xs text-[var(--ivory)]"
+                          className="mt-1 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-xs text-[var(--ivory)]"
                         />
                       </div>
                     ))}
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <div>
                     <label className="block text-[10px] tracking-[0.12em] text-[var(--muted-ivory)]/70 uppercase">
                       Scenario Branch
@@ -531,7 +531,7 @@ export function PlaybooksClient({
                       onChange={(e) =>
                         setScenario(e.target.value as PlaybookScenario)
                       }
-                      className="mt-1 w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-xs text-[var(--ivory)]"
+                      className="mt-1 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-xs text-[var(--ivory)]"
                     >
                       {SCENARIO_LABELS.map((s) => (
                         <option key={s.key} value={s.key}>
@@ -549,7 +549,7 @@ export function PlaybooksClient({
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
                       placeholder="Audit note..."
-                      className="mt-1 w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-xs text-[var(--ivory)]"
+                      className="mt-1 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-xs text-[var(--ivory)]"
                     />
                   </div>
                 </div>
@@ -559,7 +559,7 @@ export function PlaybooksClient({
                     type="button"
                     disabled={busyRun}
                     onClick={() => handleRunAction("advance")}
-                    className="border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2 text-xs font-medium text-[var(--ivory)] uppercase hover:border-[var(--antique-gold)] disabled:opacity-50"
+                    className="min-h-[44px] flex-1 border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2 text-xs font-medium text-[var(--ivory)] uppercase hover:border-[var(--antique-gold)] disabled:opacity-50 sm:flex-none"
                   >
                     Advance Stage
                   </button>
@@ -568,7 +568,7 @@ export function PlaybooksClient({
                       type="button"
                       disabled={busyRun}
                       onClick={() => handleRunAction("approve")}
-                      className="inline-flex items-center gap-1.5 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-3.5 py-2 text-xs font-semibold text-[var(--obsidian)] uppercase hover:bg-[var(--deep-antique-gold)] disabled:opacity-50"
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-3.5 py-2 text-xs font-semibold text-[var(--obsidian)] uppercase hover:bg-[var(--deep-antique-gold)] disabled:opacity-50 sm:flex-none"
                     >
                       <ShieldCheck className="h-3.5 w-3.5" />
                       Approve &amp; Advance
@@ -582,19 +582,19 @@ export function PlaybooksClient({
                     <Bot className="h-3.5 w-3.5 text-[var(--antique-gold)]" />
                     Gemini Playbook Assistant
                   </label>
-                  <div className="flex gap-2">
+                  <div className="flex flex-col gap-2 sm:flex-row">
                     <input
                       type="text"
                       value={aiQuestion}
                       onChange={(e) => setAiQuestion(e.target.value)}
                       placeholder="Ask for stage-compliant next step..."
-                      className="flex-1 border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-xs text-[var(--ivory)]"
+                      className="min-h-[44px] flex-1 border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-xs text-[var(--ivory)]"
                     />
                     <button
                       type="button"
                       disabled={busyRun}
                       onClick={() => handleRunAction("assist")}
-                      className="border border-[var(--antique-gold)]/50 bg-[var(--antique-gold)]/10 px-3 py-2 text-xs text-[var(--champagne)] uppercase hover:bg-[var(--antique-gold)] hover:text-[var(--obsidian)]"
+                      className="min-h-[44px] border border-[var(--antique-gold)]/50 bg-[var(--antique-gold)]/10 px-4 py-2 text-xs text-[var(--champagne)] uppercase hover:bg-[var(--antique-gold)] hover:text-[var(--obsidian)]"
                     >
                       Advise
                     </button>
@@ -618,19 +618,20 @@ export function PlaybooksClient({
       {/* Create Playbook Modal */}
       {createOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-0 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-lg border border-[var(--antique-gold)]/35 bg-[var(--obsidian)] p-6">
-            <div className="flex items-center justify-between border-b border-[var(--charcoal)] pb-4">
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto border border-[var(--antique-gold)]/35 bg-[var(--obsidian)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
+            <div className="flex items-center justify-between border-b border-[var(--charcoal)] pb-3">
               <h2 className="font-display text-base font-semibold text-[var(--ivory)]">
                 Create Operational Playbook
               </h2>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="text-[var(--muted-ivory)]"
+                aria-label="Close create playbook modal"
+                className="flex h-11 w-11 items-center justify-center text-[var(--muted-ivory)] hover:text-[var(--ivory)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -643,7 +644,7 @@ export function PlaybooksClient({
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="Playbook Name"
-                className="w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3.5 py-2.5 text-xs text-[var(--ivory)]"
+                className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3.5 py-2.5 text-xs text-[var(--ivory)]"
               />
               <textarea
                 rows={2}
@@ -664,7 +665,7 @@ export function PlaybooksClient({
                       | "operations"
                   )
                 }
-                className="w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3.5 py-2.5 text-xs text-[var(--ivory)]"
+                className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3.5 py-2.5 text-xs text-[var(--ivory)]"
               >
                 <option value="operations">Operations</option>
                 <option value="partnership">Partnership</option>
@@ -673,14 +674,14 @@ export function PlaybooksClient({
                 <option value="research">Research</option>
               </select>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <input
                   type="text"
                   required
                   value={newStageName}
                   onChange={(e) => setNewStageName(e.target.value)}
                   placeholder="First Stage Name"
-                  className="border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
+                  className="min-h-[44px] border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
                 />
                 <input
                   type="text"
@@ -689,7 +690,7 @@ export function PlaybooksClient({
                   value={newStageKey}
                   onChange={(e) => setNewStageKey(e.target.value.toLowerCase())}
                   placeholder="first_stage_key"
-                  className="border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 font-mono text-xs text-[var(--ivory)]"
+                  className="min-h-[44px] border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 font-mono text-xs text-[var(--ivory)]"
                 />
               </div>
 
@@ -701,27 +702,28 @@ export function PlaybooksClient({
                 className="w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3.5 py-2 text-xs text-[var(--ivory)]"
               />
 
-              <label className="flex items-center gap-2 text-xs text-[var(--ivory)]">
+              <label className="flex min-h-[44px] items-center gap-2.5 text-xs text-[var(--ivory)]">
                 <input
                   type="checkbox"
                   checked={newStageApproval}
                   onChange={(e) => setNewStageApproval(e.target.checked)}
+                  className="h-4 w-4 accent-[var(--antique-gold)]"
                 />
                 Require explicit human approval gate
               </label>
 
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setCreateOpen(false)}
-                  className="border border-[var(--charcoal)] px-4 py-2 text-xs text-[var(--muted-ivory)] uppercase"
+                  className="min-h-[44px] border border-[var(--charcoal)] px-4 py-2 text-xs text-[var(--muted-ivory)] uppercase"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creatingPb}
-                  className="border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2 text-xs font-semibold text-[var(--obsidian)] uppercase"
+                  className="min-h-[44px] border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2 text-xs font-semibold text-[var(--obsidian)] uppercase"
                 >
                   {creatingPb ? "Creating..." : "Create Playbook"}
                 </button>

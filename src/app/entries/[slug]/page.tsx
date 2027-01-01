@@ -57,16 +57,16 @@ export default async function EntryDetailPage({
   }
 
   return (
-    <div className="min-h-screen bg-[#0B0B0C] text-[#F3EFE6]">
+    <div className="min-h-dvh bg-[#0B0B0C] text-[#F3EFE6]">
       <Navbar
         brandName={profile.brand_name}
         profilePhotoUrl={profile.profile_photo_url}
       />
 
-      <main className="mx-auto max-w-4xl px-6 py-16 sm:py-24">
+      <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-24">
         <Link
-          href="/#projects"
-          className="inline-flex items-center gap-2 text-xs tracking-[0.16em] text-[#D8D1C4] uppercase transition-colors hover:text-[#B08D57]"
+          href="/portfolio#projects"
+          className="inline-flex min-h-[44px] items-center gap-2 text-xs tracking-[0.16em] text-[#D8D1C4] uppercase transition-colors hover:text-[#B08D57]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Archive

@@ -417,7 +417,7 @@ export function CampaignsClient({
               <button
                 type="button"
                 onClick={() => setInboundOpen(true)}
-                className="inline-flex items-center gap-2 border border-[var(--charcoal)] bg-[var(--charcoal)]/40 px-3 py-2 text-xs tracking-[0.1em] text-[var(--champagne)] uppercase hover:border-[var(--antique-gold)]"
+                className="inline-flex min-h-[44px] items-center gap-2 border border-[var(--charcoal)] bg-[var(--charcoal)]/40 px-3 py-2 text-xs tracking-[0.1em] text-[var(--champagne)] uppercase hover:border-[var(--antique-gold)]"
               >
                 <Inbox className="h-3.5 w-3.5" />
                 Triage Inbound Email
@@ -425,7 +425,7 @@ export function CampaignsClient({
               <button
                 type="button"
                 onClick={() => setCreateOpen(true)}
-                className="inline-flex items-center gap-2 border border-[var(--antique-gold)] bg-[var(--antique-gold)]/15 px-4 py-2 text-xs font-medium tracking-[0.12em] text-[var(--champagne)] uppercase hover:bg-[var(--antique-gold)]/25"
+                className="inline-flex min-h-[44px] items-center gap-2 border border-[var(--antique-gold)] bg-[var(--antique-gold)]/15 px-4 py-2 text-xs font-medium tracking-[0.12em] text-[var(--champagne)] uppercase hover:bg-[var(--antique-gold)]/25"
               >
                 <Plus className="h-3.5 w-3.5" />
                 New Campaign
@@ -468,11 +468,11 @@ export function CampaignsClient({
           />
           {emailAccounts.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 border border-[var(--charcoal)] bg-[var(--obsidian)]/60 p-3">
-              <Mail className="h-3.5 w-3.5 text-[var(--antique-gold)]" />
+              <Mail className="h-3.5 w-3.5 shrink-0 text-[var(--antique-gold)]" />
               <select
                 value={selectedAccountId}
                 onChange={(e) => setSelectedAccountId(e.target.value)}
-                className="flex-1 border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-1.5 text-xs text-[var(--ivory)]"
+                className="min-h-[44px] min-w-0 flex-1 border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-xs text-[var(--ivory)]"
               >
                 <option value="">Select active Gmail sender...</option>
                 {emailAccounts.map((acct) => (
@@ -486,7 +486,7 @@ export function CampaignsClient({
                   type="button"
                   onClick={handleSyncGmailInbox}
                   disabled={syncingGmail}
-                  className="inline-flex items-center gap-1.5 border border-[var(--charcoal)] px-3 py-1.5 text-[11px] text-[var(--champagne)] uppercase hover:border-[var(--antique-gold)] disabled:opacity-50"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 border border-[var(--charcoal)] px-3 py-2 text-[11px] text-[var(--champagne)] uppercase hover:border-[var(--antique-gold)] disabled:opacity-50"
                 >
                   <RefreshCw className="h-3 w-3" />
                   {syncingGmail ? "Syncing..." : "Sync Inbox"}
@@ -662,7 +662,7 @@ export function CampaignsClient({
                     Campaign Leads ({detail.campaignLeads.length})
                   </h3>
                   {canManage && leads.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
                       <select
                         multiple
                         value={selectedLeadIds}
@@ -673,7 +673,7 @@ export function CampaignsClient({
                             )
                           )
                         }
-                        className="h-16 min-w-52 border border-[var(--charcoal)] bg-[var(--obsidian)] px-2 py-1 text-xs text-[var(--ivory)]"
+                        className="h-24 w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-1.5 text-xs text-[var(--ivory)] sm:h-16 sm:w-auto sm:min-w-52"
                       >
                         {leads.map((l) => (
                           <option key={l.id} value={l.id}>
@@ -686,7 +686,7 @@ export function CampaignsClient({
                         type="button"
                         onClick={handleAssignLeads}
                         disabled={assigning || selectedLeadIds.length === 0}
-                        className="inline-flex items-center gap-1.5 border border-[var(--antique-gold)] px-3 py-1.5 text-[11px] text-[var(--champagne)] uppercase disabled:opacity-50"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 border border-[var(--antique-gold)] px-3 py-2 text-[11px] text-[var(--champagne)] uppercase disabled:opacity-50"
                       >
                         <UserPlus className="h-3.5 w-3.5" />
                         {assigning ? "Assigning..." : "Assign Selected"}
@@ -703,7 +703,7 @@ export function CampaignsClient({
                       onChange={(e) =>
                         setSelectedWritingProfileId(e.target.value)
                       }
-                      className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-xs text-[var(--ivory)]"
+                      className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-xs text-[var(--ivory)]"
                     >
                       <option value="">
                         Writing Style: Auto-resolve (Priority Chain)
@@ -719,7 +719,7 @@ export function CampaignsClient({
                       value={draftInstructions}
                       onChange={(e) => setDraftInstructions(e.target.value)}
                       placeholder="Optional task-level instruction (highest priority)..."
-                      className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-xs text-[var(--ivory)] placeholder:text-[var(--muted-ivory)]/40"
+                      className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-xs text-[var(--ivory)] placeholder:text-[var(--muted-ivory)]/40"
                     />
                   </div>
                 )}
@@ -1068,16 +1068,21 @@ export function CampaignsClient({
 
       {/* Create Campaign Modal */}
       {createOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-lg border border-[var(--charcoal)] bg-[var(--obsidian)] p-6 space-y-4">
-            <div className="flex items-center justify-between">
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-0 sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto border border-[var(--antique-gold)]/35 bg-[var(--obsidian)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
+            <div className="flex items-center justify-between border-b border-[var(--charcoal)] pb-3">
               <h2 className="font-display text-lg font-semibold text-[var(--ivory)]">
                 Create Campaign
               </h2>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="text-[var(--muted-ivory)] hover:text-[var(--ivory)]"
+                aria-label="Close create campaign dialog"
+                className="flex h-11 w-11 items-center justify-center text-[var(--muted-ivory)] hover:text-[var(--ivory)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1092,7 +1097,7 @@ export function CampaignsClient({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. MedixDeck Hospital Pilot Q1"
-                  className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)]"
+                  className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)]"
                 />
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -1103,7 +1108,7 @@ export function CampaignsClient({
                   <select
                     value={projectId}
                     onChange={(e) => setProjectId(e.target.value)}
-                    className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-[var(--ivory)]"
+                    className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-[var(--ivory)]"
                   >
                     <option value="">Organisation-wide</option>
                     {projects.map((p) => (
@@ -1120,7 +1125,7 @@ export function CampaignsClient({
                   <select
                     value={playbookId}
                     onChange={(e) => setPlaybookId(e.target.value)}
-                    className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-[var(--ivory)]"
+                    className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-[var(--ivory)]"
                   >
                     <option value="">Default 4-stage outreach</option>
                     {playbooks.map((pb) => (
@@ -1137,7 +1142,7 @@ export function CampaignsClient({
                   value={goal}
                   onChange={(e) => setGoal(e.target.value)}
                   placeholder="Book clinical evaluation calls with regional hospital IT directors"
-                  className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)]"
+                  className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)]"
                 />
               </div>
               <div>
@@ -1151,18 +1156,18 @@ export function CampaignsClient({
                   className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)]"
                 />
               </div>
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={() => setCreateOpen(false)}
-                  className="border border-[var(--charcoal)] px-4 py-2 text-[var(--muted-ivory)] uppercase"
+                  className="min-h-[44px] border border-[var(--charcoal)] px-4 py-2 text-[var(--muted-ivory)] uppercase"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="border border-[var(--antique-gold)] bg-[var(--antique-gold)]/20 px-4 py-2 text-[var(--champagne)] uppercase disabled:opacity-50"
+                  className="min-h-[44px] border border-[var(--antique-gold)] bg-[var(--antique-gold)]/20 px-4 py-2 text-[var(--champagne)] uppercase disabled:opacity-50"
                 >
                   {creating ? "Creating..." : "Create Campaign"}
                 </button>
@@ -1174,16 +1179,21 @@ export function CampaignsClient({
 
       {/* Inbound Email Intake Modal */}
       {inboundOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-lg border border-[var(--charcoal)] bg-[var(--obsidian)] p-6 space-y-4">
-            <div className="flex items-center justify-between">
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-0 sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto border border-[var(--antique-gold)]/35 bg-[var(--obsidian)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
+            <div className="flex items-center justify-between border-b border-[var(--charcoal)] pb-3">
               <h2 className="font-display text-lg font-semibold text-[var(--ivory)]">
                 Inbound Reply Triage &amp; Drafting
               </h2>
               <button
                 type="button"
                 onClick={() => setInboundOpen(false)}
-                className="text-[var(--muted-ivory)] hover:text-[var(--ivory)]"
+                aria-label="Close inbound email triage dialog"
+                className="flex h-11 w-11 items-center justify-center text-[var(--muted-ivory)] hover:text-[var(--ivory)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1202,7 +1212,7 @@ export function CampaignsClient({
                   value={inboundFrom}
                   onChange={(e) => setInboundFrom(e.target.value)}
                   placeholder="partner@hospital.org"
-                  className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)]"
+                  className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)]"
                 />
               </div>
               <div>
@@ -1214,7 +1224,7 @@ export function CampaignsClient({
                   value={inboundSubject}
                   onChange={(e) => setInboundSubject(e.target.value)}
                   placeholder="Re: Clinical Triage Pilot"
-                  className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)]"
+                  className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)]"
                 />
               </div>
               <div>
@@ -1230,18 +1240,18 @@ export function CampaignsClient({
                   className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)]"
                 />
               </div>
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={() => setInboundOpen(false)}
-                  className="border border-[var(--charcoal)] px-4 py-2 text-[var(--muted-ivory)] uppercase"
+                  className="min-h-[44px] border border-[var(--charcoal)] px-4 py-2 text-[var(--muted-ivory)] uppercase"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={processingInbound}
-                  className="border border-[var(--antique-gold)] bg-[var(--antique-gold)]/20 px-4 py-2 text-[var(--champagne)] uppercase disabled:opacity-50"
+                  className="min-h-[44px] border border-[var(--antique-gold)] bg-[var(--antique-gold)]/20 px-4 py-2 text-[var(--champagne)] uppercase disabled:opacity-50"
                 >
                   {processingInbound ? "Classifying..." : "Classify & Draft Reply"}
                 </button>

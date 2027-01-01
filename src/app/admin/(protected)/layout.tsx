@@ -11,9 +11,9 @@ export default async function ProtectedAdminLayout({
   const { user } = await requireAdminPage();
 
   return (
-    <div className="min-h-screen bg-[#0B0B0C] text-[#F3EFE6] lg:flex">
+    <div className="min-h-dvh bg-[#0B0B0C] text-[#F3EFE6] lg:flex">
       <AdminSidebar userEmail={user.email ?? "Administrator"} />
-      <main className="min-w-0 flex-1 px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+      <main className="min-w-0 flex-1 px-4 py-8 sm:px-8 lg:px-10 lg:py-10">
         <div className="mx-auto max-w-5xl">{children}</div>
       </main>
     </div>

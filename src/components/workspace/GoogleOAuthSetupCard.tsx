@@ -151,7 +151,7 @@ export function GoogleOAuthSetupCard({
             <button
               type="button"
               onClick={() => setConfigOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 border border-[var(--charcoal)] px-2.5 py-1 text-[11px] text-[var(--ivory)] uppercase hover:border-[var(--antique-gold)]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 border border-[var(--charcoal)] px-3 py-2 text-[11px] text-[var(--ivory)] uppercase hover:border-[var(--antique-gold)]"
             >
               <Settings2 className="h-3.5 w-3.5" />
               {configOpen ? "Close Setup" : "Configure OAuth App"}
@@ -160,7 +160,7 @@ export function GoogleOAuthSetupCard({
           {oauth.configured && canManageOutreach && (
             <a
               href={`/api/workspace/${orgSlug}/email/oauth/start?returnTo=${returnTo}`}
-              className="inline-flex items-center gap-1.5 border border-[var(--antique-gold)] bg-[var(--antique-gold)]/15 px-3 py-1 text-[11px] font-medium text-[var(--champagne)] uppercase hover:bg-[var(--antique-gold)]/25"
+              className="inline-flex min-h-[44px] items-center gap-1.5 border border-[var(--antique-gold)] bg-[var(--antique-gold)]/15 px-3 py-2 text-[11px] font-medium text-[var(--champagne)] uppercase hover:bg-[var(--antique-gold)]/25"
             >
               <Link2 className="h-3.5 w-3.5" />
               Connect Google Account

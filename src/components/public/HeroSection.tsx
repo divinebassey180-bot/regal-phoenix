@@ -31,14 +31,14 @@ export function HeroSection({ profile }: { profile: SiteProfile }) {
           <div className="mt-10 flex flex-wrap items-center gap-4">
             <Link
               href="#projects"
-              className="inline-flex items-center gap-2 border border-[#B08D57] bg-[#B08D57]/10 px-6 py-3 text-xs font-medium tracking-[0.16em] text-[#E6D5B8] uppercase transition-colors hover:bg-[#B08D57] hover:text-[#0B0B0C]"
+              className="inline-flex min-h-[44px] items-center gap-2 border border-[#B08D57] bg-[#B08D57]/10 px-6 py-3 text-xs font-medium tracking-[0.16em] text-[#E6D5B8] uppercase transition-colors hover:bg-[#B08D57] hover:text-[#0B0B0C]"
             >
               Explore Archive
               <ArrowDownRight className="h-4 w-4" />
             </Link>
             <Link
               href="#about"
-              className="inline-flex items-center border border-[#242426] px-6 py-3 text-xs font-medium tracking-[0.16em] text-[#D8D1C4] uppercase transition-colors hover:border-[#B08D57]/50 hover:text-[#F3EFE6]"
+              className="inline-flex min-h-[44px] items-center border border-[#242426] px-6 py-3 text-xs font-medium tracking-[0.16em] text-[#D8D1C4] uppercase transition-colors hover:border-[#B08D57]/50 hover:text-[#F3EFE6]"
             >
               About
             </Link>

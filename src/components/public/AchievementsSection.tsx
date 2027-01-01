@@ -55,7 +55,7 @@ export function AchievementsSection({
             <button
               type="button"
               onClick={() => setSelectedCategory("all")}
-              className={`border px-3.5 py-1.5 text-xs tracking-[0.12em] uppercase transition-colors ${
+              className={`min-h-[44px] border px-4 py-2 text-xs tracking-[0.12em] uppercase transition-colors ${
                 selectedCategory === "all"
                   ? "border-[#B08D57] bg-[#B08D57] text-[#0B0B0C] font-medium"
                   : "border-[#242426] text-[#D8D1C4] hover:border-[#B08D57]/40 hover:text-[#F3EFE6]"
@@ -68,7 +68,7 @@ export function AchievementsSection({
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`border px-3.5 py-1.5 text-xs tracking-[0.12em] uppercase transition-colors ${
+                className={`min-h-[44px] border px-4 py-2 text-xs tracking-[0.12em] uppercase transition-colors ${
                   selectedCategory === cat.id
                     ? "border-[#B08D57] bg-[#B08D57] text-[#0B0B0C] font-medium"
                     : "border-[#242426] text-[#D8D1C4] hover:border-[#B08D57]/40 hover:text-[#F3EFE6]"

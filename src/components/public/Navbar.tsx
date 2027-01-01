@@ -6,12 +6,12 @@ import Image from "next/image";
 import { Menu, X } from "lucide-react";
 
 const NAV_LINKS = [
-  { href: "/#about", label: "About" },
-  { href: "/#projects", label: "Projects" },
-  { href: "/#achievements", label: "Achievements" },
-  { href: "/#experience", label: "Experience" },
-  { href: "/#gallery", label: "Gallery" },
-  { href: "/#contact", label: "Contact" },
+  { href: "/portfolio#about", label: "About" },
+  { href: "/portfolio#projects", label: "Projects" },
+  { href: "/portfolio#achievements", label: "Achievements" },
+  { href: "/portfolio#experience", label: "Experience" },
+  { href: "/portfolio#gallery", label: "Gallery" },
+  { href: "/portfolio#contact", label: "Contact" },
 ];
 
 export function Navbar({
@@ -24,11 +24,11 @@ export function Navbar({
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#B08D57]/15 bg-[#0B0B0C]/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-3.5">
+    <header className="sticky top-0 z-40 border-b border-[#B08D57]/15 bg-[#0B0B0C]/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <Link
-          href="/"
-          className="group flex shrink-0 items-center gap-3 transition-colors"
+          href="/portfolio"
+          className="group flex min-h-[44px] shrink-0 items-center gap-3 transition-colors"
         >
           {profilePhotoUrl && (
             <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-[#B08D57]/40 bg-[#242426]">
@@ -47,12 +47,12 @@ export function Navbar({
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-7 md:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-5 md:flex" aria-label="Primary">
           {NAV_LINKS.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="text-xs tracking-[0.14em] text-[#D8D1C4] uppercase transition-colors hover:text-[#B08D57]"
+              className="inline-flex min-h-[44px] items-center px-1 text-xs tracking-[0.14em] text-[#D8D1C4] uppercase transition-colors hover:text-[#B08D57]"
             >
               {item.label}
             </Link>
@@ -62,26 +62,26 @@ export function Navbar({
         <button
           type="button"
           onClick={() => setOpen((prev) => !prev)}
-          className="inline-flex items-center justify-center rounded border border-[#B08D57]/25 p-2 text-[#D8D1C4] transition-colors hover:border-[#B08D57] hover:text-[#F3EFE6] md:hidden"
+          className="inline-flex h-11 w-11 items-center justify-center rounded border border-[#B08D57]/25 text-[#D8D1C4] transition-colors hover:border-[#B08D57] hover:text-[#F3EFE6] md:hidden"
           aria-label={open ? "Close navigation menu" : "Open navigation menu"}
           aria-expanded={open}
         >
-          {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
 
       {open && (
         <nav
-          className="border-t border-[#B08D57]/15 bg-[#0B0B0C] px-6 py-5 md:hidden"
+          className="border-t border-[#B08D57]/15 bg-[#0B0B0C] px-4 py-3 md:hidden"
           aria-label="Mobile"
         >
-          <ul className="flex flex-col gap-4">
+          <ul className="flex flex-col gap-1">
             {NAV_LINKS.map((item) => (
               <li key={item.href}>
                 <Link
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className="block text-xs tracking-[0.16em] text-[#D8D1C4] uppercase transition-colors hover:text-[#B08D57]"
+                  className="flex min-h-[44px] items-center px-2 text-xs tracking-[0.16em] text-[#D8D1C4] uppercase transition-colors hover:text-[#B08D57]"
                 >
                   {item.label}
                 </Link>

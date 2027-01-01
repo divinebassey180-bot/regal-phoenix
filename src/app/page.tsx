@@ -96,34 +96,34 @@ export default async function PlatformLandingPage() {
   const session = await getAuthenticatedSession();
 
   return (
-    <div className="min-h-screen bg-[#0B0B0C] text-[#F3EFE6]">
-      <header className="sticky top-0 z-40 border-b border-[#B08D57]/20 bg-[#0B0B0C]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center border border-[#B08D57]/60 bg-[#242426] text-xs font-semibold tracking-wider text-[#E6D5B8]">
+    <div className="min-h-dvh bg-[#0B0B0C] text-[#F3EFE6]">
+      <header className="sticky top-0 z-40 border-b border-[#B08D57]/20 bg-[#0B0B0C]/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#B08D57]/60 bg-[#242426] text-xs font-semibold tracking-wider text-[#E6D5B8]">
               LX
             </div>
-            <div>
-              <div className="font-display text-xs font-semibold tracking-[0.2em] text-[#F3EFE6] uppercase">
+            <div className="min-w-0">
+              <div className="truncate font-display text-xs font-semibold tracking-[0.18em] text-[#F3EFE6] uppercase">
                 LEADHUNTR X
               </div>
-              <div className="text-[10px] tracking-[0.14em] text-[#D8D1C4]/70 uppercase">
-                Autonomous Business Intelligence
+              <div className="text-[10px] tracking-[0.1em] text-[#D8D1C4]/70 uppercase">
+                Autonomous AI Ops
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             <Link
               href="/portfolio"
-              className="hidden text-xs tracking-[0.12em] text-[#D8D1C4]/75 uppercase transition-colors hover:text-[#E6D5B8] sm:inline-block"
+              className="hidden min-h-[44px] items-center text-xs tracking-[0.12em] text-[#D8D1C4]/75 uppercase transition-colors hover:text-[#E6D5B8] sm:inline-flex"
             >
               Archive Portfolio
             </Link>
             {session ? (
               <Link
                 href="/workspace"
-                className="inline-flex items-center gap-2 border border-[#B08D57] bg-[#B08D57]/15 px-4 py-2 text-xs font-medium tracking-[0.12em] text-[#E6D5B8] uppercase transition hover:bg-[#B08D57]/25"
+                className="inline-flex min-h-[44px] items-center gap-2 border border-[#B08D57] bg-[#B08D57]/15 px-3.5 py-2 text-xs font-medium tracking-[0.12em] text-[#E6D5B8] uppercase transition hover:bg-[#B08D57]/25 sm:px-4"
               >
                 Open Workspace
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -131,7 +131,7 @@ export default async function PlatformLandingPage() {
             ) : (
               <Link
                 href="/login"
-                className="inline-flex items-center gap-2 border border-[#B08D57] bg-[#B08D57]/15 px-4 py-2 text-xs font-medium tracking-[0.12em] text-[#E6D5B8] uppercase transition hover:bg-[#B08D57]/25"
+                className="inline-flex min-h-[44px] items-center gap-2 border border-[#B08D57] bg-[#B08D57]/15 px-3.5 py-2 text-xs font-medium tracking-[0.12em] text-[#E6D5B8] uppercase transition hover:bg-[#B08D57]/25 sm:px-4"
               >
                 <Lock className="h-3.5 w-3.5" />
                 Sign In
@@ -141,14 +141,14 @@ export default async function PlatformLandingPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-16 px-6 py-14">
+      <main className="mx-auto max-w-6xl space-y-14 px-4 py-10 sm:space-y-16 sm:px-6 sm:py-14">
         {/* Hero */}
-        <section className="space-y-6 border-b border-[#242426] pb-12">
-          <div className="inline-flex items-center gap-2 border border-[#B08D57]/35 bg-[#242426]/60 px-3 py-1 text-[11px] tracking-[0.16em] text-[#E6D5B8] uppercase">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#B08D57]" />
+        <section className="space-y-5 border-b border-[#242426] pb-10 sm:space-y-6 sm:pb-12">
+          <div className="inline-flex items-center gap-2 border border-[#B08D57]/35 bg-[#242426]/60 px-3 py-1.5 text-[11px] tracking-[0.14em] text-[#E6D5B8] uppercase">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#B08D57]" />
             LEADHUNTR X • Multi-Tenant Autonomous Operations Platform
           </div>
-          <h1 className="max-w-4xl font-display text-3xl font-light tracking-tight text-[#F3EFE6] sm:text-5xl">
+          <h1 className="max-w-4xl font-display text-2xl font-light tracking-tight text-[#F3EFE6] sm:text-5xl">
             Business Development, Knowledge RAG, Grants &amp; Communication
             Intelligence.
           </h1>
@@ -166,14 +166,14 @@ export default async function PlatformLandingPage() {
           <div className="flex flex-wrap gap-3 pt-2">
             <Link
               href={session ? "/workspace" : "/login"}
-              className="inline-flex items-center gap-2 border border-[#B08D57] bg-[#B08D57] px-5 py-2.5 text-xs font-semibold tracking-[0.14em] text-[#0B0B0C] uppercase transition hover:bg-[#92713D] hover:text-[#F3EFE6]"
+              className="inline-flex min-h-[44px] items-center gap-2 border border-[#B08D57] bg-[#B08D57] px-5 py-2.5 text-xs font-semibold tracking-[0.14em] text-[#0B0B0C] uppercase transition hover:bg-[#92713D] hover:text-[#F3EFE6]"
             >
               {session ? "Enter Organisation Workspace" : "Sign In to Workspace"}
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/api/health"
-              className="inline-flex items-center gap-2 border border-[#242426] bg-[#242426]/50 px-5 py-2.5 text-xs tracking-[0.14em] text-[#D8D1C4] uppercase transition hover:border-[#B08D57]/60 hover:text-[#F3EFE6]"
+              className="inline-flex min-h-[44px] items-center gap-2 border border-[#242426] bg-[#242426]/50 px-5 py-2.5 text-xs tracking-[0.14em] text-[#D8D1C4] uppercase transition hover:border-[#B08D57]/60 hover:text-[#F3EFE6]"
             >
               System Health Check
             </Link>
@@ -247,19 +247,28 @@ export default async function PlatformLandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-[#242426] py-8">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 text-xs text-[#D8D1C4]/60">
+      <footer className="border-t border-[#242426] py-6 sm:py-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 text-xs text-[#D8D1C4]/60 sm:px-6">
           <span>
             LEADHUNTR X • Multi-Tenant Autonomous Operations Platform
           </span>
-          <div className="flex items-center gap-5">
-            <Link href="/workspace" className="hover:text-[#E6D5B8]">
+          <div className="flex flex-wrap items-center gap-4">
+            <Link
+              href="/workspace"
+              className="inline-flex min-h-[44px] items-center hover:text-[#E6D5B8]"
+            >
               Workspaces
             </Link>
-            <Link href="/login" className="hover:text-[#E6D5B8]">
+            <Link
+              href="/login"
+              className="inline-flex min-h-[44px] items-center hover:text-[#E6D5B8]"
+            >
               Sign In
             </Link>
-            <Link href="/portfolio" className="hover:text-[#E6D5B8]">
+            <Link
+              href="/portfolio"
+              className="inline-flex min-h-[44px] items-center hover:text-[#E6D5B8]"
+            >
               Archive Portfolio
             </Link>
           </div>

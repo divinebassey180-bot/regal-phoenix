@@ -230,7 +230,7 @@ export function TeamManagerClient({
 
       {/* Invite Form */}
       {canManageMembers && (
-        <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-6">
+        <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-4 sm:p-6">
           <h2 className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] text-[var(--antique-gold)] uppercase">
             <UserPlus className="h-3.5 w-3.5" />
             Invite Team Member
@@ -245,12 +245,12 @@ export function TeamManagerClient({
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               placeholder="colleague@company.com"
-              className="flex-1 border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-xs text-[var(--ivory)] outline-none focus:border-[var(--antique-gold)]"
+              className="min-h-[44px] flex-1 border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-xs text-[var(--ivory)] outline-none focus:border-[var(--antique-gold)]"
             />
             <select
               value={inviteRoleId}
               onChange={(e) => setInviteRoleId(e.target.value)}
-              className="border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-xs text-[var(--ivory)]"
+              className="min-h-[44px] border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-xs text-[var(--ivory)]"
             >
               {roles.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -261,7 +261,7 @@ export function TeamManagerClient({
             <button
               type="submit"
               disabled={inviting}
-              className="border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-5 py-2.5 text-xs font-semibold tracking-[0.12em] text-[var(--obsidian)] uppercase hover:bg-[var(--deep-antique-gold)] disabled:opacity-50"
+              className="min-h-[44px] border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-5 py-2.5 text-xs font-semibold tracking-[0.12em] text-[var(--obsidian)] uppercase hover:bg-[var(--deep-antique-gold)] disabled:opacity-50"
             >
               {inviting ? "Creating..." : "Generate Invite"}
             </button>
@@ -275,7 +275,7 @@ export function TeamManagerClient({
               <button
                 type="button"
                 onClick={copyInviteUrl}
-                className="inline-flex shrink-0 items-center gap-1.5 border border-[var(--charcoal)] px-3 py-1.5 text-[11px] text-[var(--ivory)] hover:border-[var(--antique-gold)]"
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 border border-[var(--charcoal)] px-3 py-2 text-[11px] text-[var(--ivory)] hover:border-[var(--antique-gold)]"
               >
                 {copied ? (
                   <Check className="h-3 w-3 text-[var(--antique-gold)]" />
@@ -289,12 +289,87 @@ export function TeamManagerClient({
         </section>
       )}
 
-      {/* Active Members Table */}
-      <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-6">
+      {/* Active Members */}
+      <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-4 sm:p-6">
         <h2 className="text-xs font-medium tracking-[0.18em] text-[var(--antique-gold)] uppercase">
           Organisation Members ({members.length})
         </h2>
-        <div className="mt-4 overflow-x-auto">
+
+        {/* Mobile Member Cards */}
+        <div className="mt-4 space-y-3 md:hidden">
+          {members.map((member) => {
+            const isSelf = member.user_id === currentUserId;
+            const isOwner = member.role?.key === "owner";
+            return (
+              <article
+                key={member.id}
+                className="space-y-3 border border-[var(--charcoal)] bg-[var(--obsidian)]/80 p-4"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-[var(--ivory)]">
+                      {member.profile?.full_name ||
+                        member.profile?.email ||
+                        member.user_id}
+                      {isSelf && (
+                        <span className="ml-1.5 text-[10px] text-[var(--antique-gold)]">
+                          (You)
+                        </span>
+                      )}
+                    </p>
+                    <p className="truncate text-[11px] text-[var(--muted-ivory)]/65">
+                      {member.profile?.email}
+                    </p>
+                  </div>
+                  <span className="shrink-0 border border-[var(--charcoal)] bg-[var(--charcoal)]/40 px-2 py-0.5 text-[10px] uppercase">
+                    {member.status}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {canManageMembers && !(isOwner && isSelf) ? (
+                    <select
+                      value={member.role_id}
+                      onChange={(e) =>
+                        handleMemberRoleChange(member.id, e.target.value)
+                      }
+                      aria-label={`Role for ${member.profile?.email ?? member.user_id}`}
+                      className="min-h-[44px] min-w-0 flex-1 border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-xs text-[var(--ivory)]"
+                    >
+                      {roles.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span className="border border-[var(--antique-gold)]/40 bg-[var(--antique-gold)]/10 px-2.5 py-1 text-[10px] tracking-[0.1em] text-[var(--champagne)] uppercase">
+                      {member.role?.name ?? "Member"}
+                    </span>
+                  )}
+
+                  {canManageMembers && !(isOwner && isSelf) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleMemberStatusToggle(
+                          member.id,
+                          member.status === "active" ? "suspended" : "active"
+                        )
+                      }
+                      className="min-h-[44px] border border-[var(--charcoal)] px-3.5 py-2 text-xs text-[var(--muted-ivory)] hover:border-[var(--antique-gold)]"
+                    >
+                      {member.status === "active" ? "Suspend" : "Restore"}
+                    </button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Desktop Member Table */}
+        <div className="mt-4 hidden overflow-x-auto md:block">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-[var(--charcoal)] text-[10px] tracking-[0.14em] text-[var(--muted-ivory)]/70 uppercase">
@@ -382,7 +457,7 @@ export function TeamManagerClient({
 
       {/* Pending Invitations */}
       {invitations.length > 0 && (
-        <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-6">
+        <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-4 sm:p-6">
           <h2 className="text-xs font-medium tracking-[0.18em] text-[var(--antique-gold)] uppercase">
             Invitations ({invitations.length})
           </h2>
@@ -390,10 +465,12 @@ export function TeamManagerClient({
             {invitations.map((inv) => (
               <li
                 key={inv.id}
-                className="flex items-center justify-between gap-4 py-3 text-xs"
+                className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
               >
-                <div>
-                  <p className="font-medium text-[var(--ivory)]">{inv.email}</p>
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-[var(--ivory)]">
+                    {inv.email}
+                  </p>
                   <p className="text-[11px] text-[var(--muted-ivory)]/65">
                     Role: {inv.role?.name ?? "Member"} · Status: {inv.status}
                   </p>
@@ -402,7 +479,7 @@ export function TeamManagerClient({
                   <button
                     type="button"
                     onClick={() => handleRevokeInvite(inv.id)}
-                    className="inline-flex items-center gap-1 border border-red-500/40 px-2.5 py-1 text-[11px] text-red-200 hover:bg-red-950/40"
+                    className="inline-flex min-h-[44px] items-center gap-1 border border-red-500/40 px-3 py-2 text-[11px] text-red-200 hover:bg-red-950/40"
                   >
                     <Trash2 className="h-3 w-3" />
                     Revoke

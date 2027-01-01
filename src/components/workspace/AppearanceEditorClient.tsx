@@ -124,7 +124,7 @@ export function AppearanceEditorClient({
               type="button"
               onClick={handleResetDefaults}
               disabled={saving}
-              className="inline-flex items-center gap-2 border border-[var(--charcoal)] px-4 py-2 text-xs tracking-[0.12em] text-[var(--muted-ivory)] uppercase hover:border-[var(--antique-gold)]/50 disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center gap-2 border border-[var(--charcoal)] px-4 py-2 text-xs tracking-[0.12em] text-[var(--muted-ivory)] uppercase hover:border-[var(--antique-gold)]/50 disabled:opacity-50"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Reset Defaults
@@ -178,7 +178,7 @@ export function AppearanceEditorClient({
                       handleColorChange(item.key, e.target.value)
                     }
                     aria-label={`${item.label} colour picker`}
-                    className="h-9 w-12 cursor-pointer border border-[var(--charcoal)] bg-transparent p-0.5 disabled:cursor-not-allowed"
+                    className="h-11 w-14 cursor-pointer border border-[var(--charcoal)] bg-transparent p-0.5 disabled:cursor-not-allowed"
                   />
                   <input
                     type="text"
@@ -189,7 +189,7 @@ export function AppearanceEditorClient({
                     }
                     maxLength={7}
                     aria-label={`${item.label} hex code`}
-                    className={`w-28 border bg-[var(--obsidian)] px-3 py-2 font-mono text-xs text-[var(--ivory)] outline-none ${
+                    className={`min-h-[44px] w-32 border bg-[var(--obsidian)] px-3 py-2 font-mono text-xs text-[var(--ivory)] outline-none ${
                       valid
                         ? "border-[var(--charcoal)] focus:border-[var(--antique-gold)]"
                         : "border-red-500"
@@ -205,7 +205,7 @@ export function AppearanceEditorClient({
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-2 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-6 py-2.5 text-xs font-semibold tracking-[0.14em] text-[var(--obsidian)] uppercase transition-colors hover:bg-[var(--deep-antique-gold)] disabled:opacity-50"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-6 py-2.5 text-xs font-semibold tracking-[0.14em] text-[var(--obsidian)] uppercase transition-colors hover:bg-[var(--deep-antique-gold)] disabled:opacity-50 sm:w-auto"
               >
                 <Save className="h-3.5 w-3.5" />
                 {saving ? "Saving..." : "Save Appearance Theme"}

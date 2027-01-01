@@ -1045,7 +1045,7 @@ export function WritingPreferencesClient({
                       onChange={(e) =>
                         setRuleCat(e.target.value as WritingRuleCategory)
                       }
-                      className="border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-1.5 text-[var(--ivory)]"
+                      className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-[var(--ivory)] sm:w-auto"
                     >
                       <option value="prefer">Prefer</option>
                       <option value="avoid">Avoid</option>
@@ -1058,7 +1058,7 @@ export function WritingPreferencesClient({
                       value={ruleText}
                       onChange={(e) => setRuleText(e.target.value)}
                       placeholder="Rule text (e.g. Never open with 'I hope this email finds you well')"
-                      className="min-w-[240px] flex-1 border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-1.5 text-[var(--ivory)]"
+                      className="min-h-[44px] w-full min-w-0 flex-1 border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-[var(--ivory)] sm:min-w-[240px]"
                     />
                     <button
                       type="button"
@@ -1074,7 +1074,7 @@ export function WritingPreferencesClient({
                         );
                         if (ok) setRuleText("");
                       }}
-                      className="border border-[var(--charcoal)] px-3 py-1.5 text-[11px] text-[var(--champagne)] uppercase hover:border-[var(--antique-gold)] disabled:opacity-40"
+                      className="min-h-[44px] border border-[var(--charcoal)] px-3 py-2 text-[11px] text-[var(--champagne)] uppercase hover:border-[var(--antique-gold)] disabled:opacity-40"
                     >
                       Add Rule
                     </button>
@@ -1381,7 +1381,7 @@ export function WritingPreferencesClient({
                     onChange={(e) =>
                       setPreviewCorrType(e.target.value as CorrespondenceType)
                     }
-                    className="border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-1.5 text-[var(--ivory)]"
+                    className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-[var(--ivory)] sm:w-auto"
                   >
                     {correspondenceTypes.map((ct) => (
                       <option key={ct} value={ct}>
@@ -1393,7 +1393,7 @@ export function WritingPreferencesClient({
                     value={previewPrompt}
                     onChange={(e) => setPreviewPrompt(e.target.value)}
                     placeholder="Scenario prompt to preview..."
-                    className="min-w-[260px] flex-1 border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-1.5 text-[var(--ivory)]"
+                    className="min-h-[44px] w-full min-w-0 flex-1 border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-[var(--ivory)] sm:min-w-[260px]"
                   />
                   <button
                     type="button"
@@ -1410,7 +1410,7 @@ export function WritingPreferencesClient({
                       );
                       setPreviewing(false);
                     }}
-                    className="inline-flex items-center gap-1 border border-[var(--antique-gold)] bg-[var(--antique-gold)]/10 px-3 py-1.5 text-[11px] text-[var(--champagne)] uppercase"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1 border border-[var(--antique-gold)] bg-[var(--antique-gold)]/10 px-3 py-2 text-[11px] text-[var(--champagne)] uppercase"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     {previewing ? "Generating..." : "Preview Style"}

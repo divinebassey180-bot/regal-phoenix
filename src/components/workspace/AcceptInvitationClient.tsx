@@ -46,10 +46,10 @@ export function AcceptInvitationClient({
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0B0B0C] px-6 text-[#F3EFE6]">
-      <div className="w-full max-w-md border border-[#B08D57]/30 bg-[#242426]/30 p-8">
+    <div className="flex min-h-dvh items-center justify-center bg-[#0B0B0C] px-4 py-8 text-[#F3EFE6] sm:px-6">
+      <div className="w-full max-w-md border border-[#B08D57]/30 bg-[#242426]/30 p-6 sm:p-8">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center border border-[#B08D57]/40 bg-[#B08D57]/10 text-[#B08D57]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#B08D57]/40 bg-[#B08D57]/10 text-[#B08D57]">
             {acceptedSlug ? (
               <CheckCircle2 className="h-5 w-5" />
             ) : (
@@ -86,14 +86,14 @@ export function AcceptInvitationClient({
             type="button"
             onClick={handleAccept}
             disabled={loading}
-            className="w-full border border-[#B08D57] bg-[#B08D57] px-5 py-3 text-xs font-semibold tracking-[0.14em] text-[#0B0B0C] uppercase hover:bg-[#92713D] disabled:opacity-50"
+            className="min-h-[48px] w-full border border-[#B08D57] bg-[#B08D57] px-5 py-3 text-xs font-semibold tracking-[0.14em] text-[#0B0B0C] uppercase hover:bg-[#92713D] disabled:opacity-50"
           >
             {loading ? "Joining..." : "Accept Invitation"}
           </button>
 
           <Link
             href="/workspace"
-            className="text-center text-xs text-[#D8D1C4]/70 hover:text-[#F3EFE6]"
+            className="inline-flex min-h-[44px] items-center justify-center text-xs text-[#D8D1C4]/70 hover:text-[#F3EFE6]"
           >
             Return to my workspaces
           </Link>

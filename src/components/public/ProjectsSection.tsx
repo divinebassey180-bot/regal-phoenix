@@ -64,7 +64,7 @@ export function ProjectsSection({
               onClick={() =>
                 setSortBy((s) => (s === "curated" ? "newest" : "curated"))
               }
-              className="border border-[#242426] bg-[#242426]/50 px-3.5 py-1.5 text-[11px] tracking-[0.14em] text-[#D8D1C4] uppercase transition-colors hover:border-[#B08D57]/50 hover:text-[#E6D5B8]"
+              className="min-h-[44px] border border-[#242426] bg-[#242426]/50 px-4 py-2 text-[11px] tracking-[0.14em] text-[#D8D1C4] uppercase transition-colors hover:border-[#B08D57]/50 hover:text-[#E6D5B8]"
             >
               Sort: {sortBy === "curated" ? "Curated" : "Chronological"}
             </button>
@@ -76,7 +76,7 @@ export function ProjectsSection({
             <button
               type="button"
               onClick={() => setSelectedCategory("all")}
-              className={`border px-3.5 py-1.5 text-xs tracking-[0.12em] uppercase transition-colors ${
+              className={`min-h-[44px] border px-4 py-2 text-xs tracking-[0.12em] uppercase transition-colors ${
                 selectedCategory === "all"
                   ? "border-[#B08D57] bg-[#B08D57] text-[#0B0B0C] font-medium"
                   : "border-[#242426] text-[#D8D1C4] hover:border-[#B08D57]/40 hover:text-[#F3EFE6]"
@@ -89,7 +89,7 @@ export function ProjectsSection({
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`border px-3.5 py-1.5 text-xs tracking-[0.12em] uppercase transition-colors ${
+                className={`min-h-[44px] border px-4 py-2 text-xs tracking-[0.12em] uppercase transition-colors ${
                   selectedCategory === cat.id
                     ? "border-[#B08D57] bg-[#B08D57] text-[#0B0B0C] font-medium"
                     : "border-[#242426] text-[#D8D1C4] hover:border-[#B08D57]/40 hover:text-[#F3EFE6]"

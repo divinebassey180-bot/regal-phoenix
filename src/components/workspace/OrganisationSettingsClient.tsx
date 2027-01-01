@@ -199,7 +199,7 @@ export function OrganisationSettingsClient({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-5 py-2.5 text-xs font-semibold tracking-[0.12em] text-[var(--obsidian)] uppercase hover:bg-[var(--deep-antique-gold)] disabled:opacity-50"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-5 py-2.5 text-xs font-semibold tracking-[0.12em] text-[var(--obsidian)] uppercase hover:bg-[var(--deep-antique-gold)] disabled:opacity-50 sm:w-auto"
             >
               <Save className="h-3.5 w-3.5" />
               {saving ? "Saving..." : "Save Settings"}
@@ -209,7 +209,7 @@ export function OrganisationSettingsClient({
       </form>
 
       {/* Integration Boundaries */}
-      <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-6">
+      <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-4 sm:p-6">
         <h2 className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] text-[var(--antique-gold)] uppercase">
           <Plug className="h-3.5 w-3.5" />
           Integration Readiness &amp; Server Credentials
@@ -316,7 +316,7 @@ export function OrganisationSettingsClient({
 
       {/* Immutable Audit Log */}
       {canViewAudit && (
-        <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-6">
+        <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-4 sm:p-6">
           <h2 className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] text-[var(--antique-gold)] uppercase">
             <ShieldAlert className="h-3.5 w-3.5" />
             Immutable Security Audit Log
@@ -326,36 +326,64 @@ export function OrganisationSettingsClient({
               No security audit events recorded yet.
             </p>
           ) : (
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[var(--charcoal)] text-[10px] tracking-[0.14em] text-[var(--muted-ivory)]/70 uppercase">
-                    <th className="py-2 pr-4">Timestamp</th>
-                    <th className="py-2 pr-4">Event</th>
-                    <th className="py-2 pr-4">Resource</th>
-                    <th className="py-2">Details</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--charcoal)]">
-                  {auditLogs.map((log) => (
-                    <tr key={log.id}>
-                      <td className="py-2.5 pr-4 whitespace-nowrap text-[11px] text-[var(--muted-ivory)]/75">
-                        {new Date(log.created_at).toLocaleString()}
-                      </td>
-                      <td className="py-2.5 pr-4 font-mono text-[11px] text-[var(--champagne)]">
+            <>
+              {/* Mobile Audit Cards */}
+              <div className="mt-4 space-y-2.5 md:hidden">
+                {auditLogs.map((log) => (
+                  <article
+                    key={log.id}
+                    className="space-y-1.5 border border-[var(--charcoal)] bg-[var(--obsidian)]/80 p-3.5 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-mono text-[11px] text-[var(--champagne)]">
                         {log.event_type}
-                      </td>
-                      <td className="py-2.5 pr-4 text-[11px] text-[var(--ivory)]">
+                      </span>
+                      <span className="shrink-0 text-[10px] text-[var(--muted-ivory)]/65">
                         {log.resource_type}
-                      </td>
-                      <td className="py-2.5 font-mono text-[10px] text-[var(--muted-ivory)]/70">
-                        {JSON.stringify(log.details)}
-                      </td>
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[var(--muted-ivory)]/65">
+                      {new Date(log.created_at).toLocaleString()}
+                    </p>
+                    <p className="break-all font-mono text-[10px] text-[var(--muted-ivory)]/75">
+                      {JSON.stringify(log.details)}
+                    </p>
+                  </article>
+                ))}
+              </div>
+
+              {/* Desktop Audit Table */}
+              <div className="mt-4 hidden overflow-x-auto md:block">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[var(--charcoal)] text-[10px] tracking-[0.14em] text-[var(--muted-ivory)]/70 uppercase">
+                      <th className="py-2 pr-4">Timestamp</th>
+                      <th className="py-2 pr-4">Event</th>
+                      <th className="py-2 pr-4">Resource</th>
+                      <th className="py-2">Details</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--charcoal)]">
+                    {auditLogs.map((log) => (
+                      <tr key={log.id}>
+                        <td className="py-2.5 pr-4 whitespace-nowrap text-[11px] text-[var(--muted-ivory)]/75">
+                          {new Date(log.created_at).toLocaleString()}
+                        </td>
+                        <td className="py-2.5 pr-4 font-mono text-[11px] text-[var(--champagne)]">
+                          {log.event_type}
+                        </td>
+                        <td className="py-2.5 pr-4 text-[11px] text-[var(--ivory)]">
+                          {log.resource_type}
+                        </td>
+                        <td className="py-2.5 font-mono text-[10px] text-[var(--muted-ivory)]/70">
+                          {JSON.stringify(log.details)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </section>
       )}

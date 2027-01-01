@@ -306,7 +306,7 @@ export function LeadsClient({
           <button
             type="button"
             onClick={() => setManualOpen(true)}
-            className="inline-flex items-center gap-2 border border-[var(--charcoal)] bg-[var(--charcoal)]/40 px-4 py-2.5 text-xs tracking-[0.12em] text-[var(--champagne)] uppercase hover:border-[var(--antique-gold)]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-[var(--charcoal)] bg-[var(--charcoal)]/40 px-4 py-2.5 text-xs tracking-[0.12em] text-[var(--champagne)] uppercase hover:border-[var(--antique-gold)] sm:w-auto"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Lead Manually
@@ -333,7 +333,7 @@ export function LeadsClient({
 
       {/* Research Runner */}
       {canManage && (
-        <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-6">
+        <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] text-[var(--antique-gold)] uppercase">
               <Target className="h-3.5 w-3.5" />
@@ -355,7 +355,7 @@ export function LeadsClient({
                   onChange={(e) =>
                     setResearchMode(e.target.value as "url" | "query")
                   }
-                  className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2.5 text-xs text-[var(--ivory)]"
+                  className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2.5 text-xs text-[var(--ivory)]"
                 >
                   <option value="url">Direct Website URL</option>
                   <option value="query">
@@ -368,7 +368,7 @@ export function LeadsClient({
                 <select
                   value={researchProjectId}
                   onChange={(e) => setResearchProjectId(e.target.value)}
-                  className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2.5 text-xs text-[var(--ivory)]"
+                  className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2.5 text-xs text-[var(--ivory)]"
                 >
                   <option value="">All Org Knowledge</option>
                   {projects.map((p) => (
@@ -386,7 +386,7 @@ export function LeadsClient({
                     value={researchUrl}
                     onChange={(e) => setResearchUrl(e.target.value)}
                     placeholder="https://company-website.com"
-                    className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-xs text-[var(--ivory)]"
+                    className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-xs text-[var(--ivory)]"
                   />
                 ) : (
                   <input
@@ -395,7 +395,7 @@ export function LeadsClient({
                     value={researchQuery}
                     onChange={(e) => setResearchQuery(e.target.value)}
                     placeholder="e.g. Lagos pharmacy chain digital triage partners"
-                    className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-xs text-[var(--ivory)]"
+                    className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-xs text-[var(--ivory)]"
                   />
                 )}
               </div>
@@ -403,7 +403,7 @@ export function LeadsClient({
                 <button
                   type="submit"
                   disabled={researching}
-                  className="w-full border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2.5 text-xs font-semibold tracking-[0.12em] text-[var(--obsidian)] uppercase hover:bg-[var(--deep-antique-gold)] disabled:opacity-50"
+                  className="min-h-[44px] w-full border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2.5 text-xs font-semibold tracking-[0.12em] text-[var(--obsidian)] uppercase hover:bg-[var(--deep-antique-gold)] disabled:opacity-50"
                 >
                   {researching ? "Researching..." : "Research"}
                 </button>
@@ -413,8 +413,8 @@ export function LeadsClient({
         </section>
       )}
 
-      {/* Leads Filters & Table */}
-      <section className="space-y-4 border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-6">
+      {/* Leads Filters & Responsive Views */}
+      <section className="space-y-4 border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-4 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted-ivory)]/60" />
@@ -423,13 +423,13 @@ export function LeadsClient({
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="Filter leads by company, industry, or website..."
-              className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] py-2.5 pr-4 pl-10 text-xs text-[var(--ivory)]"
+              className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] py-2.5 pr-4 pl-10 text-xs text-[var(--ivory)]"
             />
           </div>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-xs text-[var(--ivory)]"
+            className="min-h-[44px] border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-xs text-[var(--ivory)]"
           >
             <option value="all">All Statuses</option>
             <option value="unverified">Unverified</option>
@@ -445,127 +445,236 @@ export function LeadsClient({
             No leads found. Research a company URL or add a lead manually.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-[var(--charcoal)] text-[10px] tracking-[0.14em] text-[var(--muted-ivory)]/70 uppercase">
-                  <th className="py-2.5 pr-4">Company</th>
-                  <th className="py-2.5 pr-4">Public Contact</th>
-                  <th className="py-2.5 pr-4">Score</th>
-                  <th className="py-2.5 pr-4">Status</th>
-                  <th className="py-2.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--charcoal)]">
-                {filtered.map((lead) => (
-                  <tr key={lead.id}>
-                    <td className="py-3 pr-4">
-                      <p className="font-medium text-[var(--ivory)]">
+          <>
+            {/* Mobile Card View */}
+            <div className="space-y-3 md:hidden">
+              {filtered.map((lead) => (
+                <article
+                  key={lead.id}
+                  className="space-y-3 border border-[var(--charcoal)] bg-[var(--obsidian)]/80 p-4"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="font-display text-sm font-semibold text-[var(--ivory)]">
                         {lead.company_name}
-                      </p>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--muted-ivory)]/65">
-                        {lead.website && (
-                          <a
-                            href={lead.website}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[var(--antique-gold)] hover:underline"
-                          >
-                            <Globe className="h-3 w-3" />
+                      </h3>
+                      {lead.website && (
+                        <a
+                          href={lead.website}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-xs text-[var(--antique-gold)] hover:underline"
+                        >
+                          <Globe className="h-3 w-3 shrink-0" />
+                          <span className="truncate">
                             {lead.normalized_domain || lead.website}
-                          </a>
-                        )}
-                        {lead.industry && <span>· {lead.industry}</span>}
-                        {lead.location && <span>· {lead.location}</span>}
-                      </div>
-                    </td>
-                    <td className="py-3 pr-4 text-[11px]">
-                      {lead.public_email ? (
-                        <span className="text-[var(--champagne)]">
-                          {lead.public_email}
-                        </span>
-                      ) : (
-                        <span className="text-[var(--muted-ivory)]/50">
-                          Not found in public sources
-                        </span>
+                          </span>
+                        </a>
                       )}
-                    </td>
-                    <td className="py-3 pr-4">
-                      {lead.compatibility_score !== null ? (
-                        <span className="border border-[var(--antique-gold)]/40 bg-[var(--antique-gold)]/15 px-2 py-0.5 font-semibold text-[var(--champagne)]">
-                          {Number(lead.compatibility_score).toFixed(1)}/100
-                        </span>
-                      ) : (
-                        <span className="text-[var(--muted-ivory)]/50">
-                          Unscored
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3 pr-4 uppercase">
-                      <span className="border border-[var(--charcoal)] bg-[var(--obsidian)] px-2 py-0.5 text-[10px]">
-                        {lead.verification_status}
+                    </div>
+                    <span className="shrink-0 border border-[var(--charcoal)] bg-[var(--charcoal)]/40 px-2 py-0.5 text-[10px] tracking-[0.08em] uppercase">
+                      {lead.verification_status}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-[11px] text-[var(--muted-ivory)]/80">
+                    <div>
+                      <span className="block text-[10px] text-[var(--muted-ivory)]/50 uppercase">
+                        Public Contact
                       </span>
-                    </td>
-                    <td className="py-3 text-right">
-                      <div className="inline-flex items-center gap-1.5">
+                      <span className="break-all text-[var(--champagne)]">
+                        {lead.public_email || "Not found"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-[var(--muted-ivory)]/50 uppercase">
+                        Fit Score
+                      </span>
+                      <span className="font-semibold text-[var(--ivory)]">
+                        {lead.compatibility_score !== null
+                          ? `${Number(lead.compatibility_score).toFixed(1)}/100`
+                          : "Unscored"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {(lead.industry || lead.location) && (
+                    <p className="text-[11px] text-[var(--muted-ivory)]/70">
+                      {[lead.industry, lead.location]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => openDetails(lead.id)}
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 border border-[var(--antique-gold)]/50 bg-[var(--antique-gold)]/10 px-3 py-2 text-xs font-medium text-[var(--champagne)] hover:bg-[var(--antique-gold)] hover:text-[var(--obsidian)]"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Inspect &amp; Score
+                    </button>
+                    {canManage && (
+                      <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => openDetails(lead.id)}
-                          className="inline-flex items-center gap-1 border border-[var(--antique-gold)]/40 bg-[var(--antique-gold)]/10 px-2.5 py-1 text-[11px] text-[var(--champagne)] hover:bg-[var(--antique-gold)] hover:text-[var(--obsidian)]"
+                          onClick={() =>
+                            handleStatusUpdate(lead.id, "qualified")
+                          }
+                          aria-label={`Qualify ${lead.company_name}`}
+                          className="flex h-11 w-11 items-center justify-center border border-[var(--charcoal)] text-emerald-400 hover:border-emerald-400"
                         >
-                          <Sparkles className="h-3 w-3" />
-                          Inspect &amp; Score
+                          <CheckCircle2 className="h-4 w-4" />
                         </button>
-                        {canManage && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleStatusUpdate(lead.id, "qualified")
-                              }
-                              title="Qualify lead"
-                              className="border border-[var(--charcoal)] p-1.5 text-emerald-400 hover:border-emerald-400"
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleStatusUpdate(lead.id, "rejected")
-                              }
-                              title="Reject lead"
-                              className="border border-[var(--charcoal)] p-1.5 text-amber-300 hover:border-amber-400"
-                            >
-                              <XCircle className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(lead.id)}
-                              title="Delete lead"
-                              className="border border-[var(--charcoal)] p-1.5 text-[var(--muted-ivory)] hover:border-red-500 hover:text-red-300"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleStatusUpdate(lead.id, "rejected")
+                          }
+                          aria-label={`Reject ${lead.company_name}`}
+                          className="flex h-11 w-11 items-center justify-center border border-[var(--charcoal)] text-amber-300 hover:border-amber-400"
+                        >
+                          <XCircle className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(lead.id)}
+                          aria-label={`Delete ${lead.company_name}`}
+                          className="flex h-11 w-11 items-center justify-center border border-[var(--charcoal)] text-[var(--muted-ivory)] hover:border-red-500 hover:text-red-300"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
                       </div>
-                    </td>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--charcoal)] text-[10px] tracking-[0.14em] text-[var(--muted-ivory)]/70 uppercase">
+                    <th className="py-2.5 pr-4">Company</th>
+                    <th className="py-2.5 pr-4">Public Contact</th>
+                    <th className="py-2.5 pr-4">Score</th>
+                    <th className="py-2.5 pr-4">Status</th>
+                    <th className="py-2.5 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-[var(--charcoal)]">
+                  {filtered.map((lead) => (
+                    <tr key={lead.id}>
+                      <td className="py-3 pr-4">
+                        <p className="font-medium text-[var(--ivory)]">
+                          {lead.company_name}
+                        </p>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--muted-ivory)]/65">
+                          {lead.website && (
+                            <a
+                              href={lead.website}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[var(--antique-gold)] hover:underline"
+                            >
+                              <Globe className="h-3 w-3" />
+                              {lead.normalized_domain || lead.website}
+                            </a>
+                          )}
+                          {lead.industry && <span>· {lead.industry}</span>}
+                          {lead.location && <span>· {lead.location}</span>}
+                        </div>
+                      </td>
+                      <td className="py-3 pr-4 text-[11px]">
+                        {lead.public_email ? (
+                          <span className="text-[var(--champagne)]">
+                            {lead.public_email}
+                          </span>
+                        ) : (
+                          <span className="text-[var(--muted-ivory)]/50">
+                            Not found in public sources
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 pr-4">
+                        {lead.compatibility_score !== null ? (
+                          <span className="border border-[var(--antique-gold)]/40 bg-[var(--antique-gold)]/15 px-2 py-0.5 font-semibold text-[var(--champagne)]">
+                            {Number(lead.compatibility_score).toFixed(1)}/100
+                          </span>
+                        ) : (
+                          <span className="text-[var(--muted-ivory)]/50">
+                            Unscored
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 pr-4 uppercase">
+                        <span className="border border-[var(--charcoal)] bg-[var(--obsidian)] px-2 py-0.5 text-[10px]">
+                          {lead.verification_status}
+                        </span>
+                      </td>
+                      <td className="py-3 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openDetails(lead.id)}
+                            className="inline-flex items-center gap-1 border border-[var(--antique-gold)]/40 bg-[var(--antique-gold)]/10 px-2.5 py-1.5 text-[11px] text-[var(--champagne)] hover:bg-[var(--antique-gold)] hover:text-[var(--obsidian)]"
+                          >
+                            <Sparkles className="h-3 w-3" />
+                            Inspect &amp; Score
+                          </button>
+                          {canManage && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleStatusUpdate(lead.id, "qualified")
+                                }
+                                title="Qualify lead"
+                                className="border border-[var(--charcoal)] p-1.5 text-emerald-400 hover:border-emerald-400"
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleStatusUpdate(lead.id, "rejected")
+                                }
+                                title="Reject lead"
+                                className="border border-[var(--charcoal)] p-1.5 text-amber-300 hover:border-amber-400"
+                              >
+                                <XCircle className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(lead.id)}
+                                title="Delete lead"
+                                className="border border-[var(--charcoal)] p-1.5 text-[var(--muted-ivory)] hover:border-red-500 hover:text-red-300"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
 
       {/* Manual Lead Modal */}
       {manualOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-0 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-lg border border-[var(--antique-gold)]/35 bg-[var(--obsidian)] p-6">
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto border border-[var(--antique-gold)]/35 bg-[var(--obsidian)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
             <div className="flex items-center justify-between border-b border-[var(--charcoal)] pb-3">
               <h2 className="font-display text-base font-semibold text-[var(--ivory)]">
                 Add Lead (Domain Deduplicated)
@@ -573,7 +682,8 @@ export function LeadsClient({
               <button
                 type="button"
                 onClick={() => setManualOpen(false)}
-                className="text-[var(--muted-ivory)]"
+                aria-label="Close manual lead dialog"
+                className="flex h-11 w-11 items-center justify-center text-[var(--muted-ivory)] hover:text-[var(--ivory)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -585,45 +695,45 @@ export function LeadsClient({
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 placeholder="Company Name *"
-                className="w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
+                className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
               />
               <input
                 type="url"
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
                 placeholder="Website (https://...)"
-                className="w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
+                className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
               />
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <input
                   type="text"
                   value={industry}
                   onChange={(e) => setIndustry(e.target.value)}
                   placeholder="Industry"
-                  className="border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
+                  className="min-h-[44px] border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
                 />
                 <input
                   type="text"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder="Location"
-                  className="border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
+                  className="min-h-[44px] border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <input
                   type="email"
                   value={publicEmail}
                   onChange={(e) => setPublicEmail(e.target.value)}
                   placeholder="Verified Public Email"
-                  className="border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
+                  className="min-h-[44px] border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
                 />
                 <input
                   type="url"
                   value={emailSource}
                   onChange={(e) => setEmailSource(e.target.value)}
                   placeholder="Email Source URL"
-                  className="border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
+                  className="min-h-[44px] border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
                 />
               </div>
               <textarea
@@ -633,18 +743,18 @@ export function LeadsClient({
                 placeholder="Company description & opportunity notes"
                 className="w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/35 px-3 py-2 text-xs text-[var(--ivory)]"
               />
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setManualOpen(false)}
-                  className="border border-[var(--charcoal)] px-4 py-2 text-xs text-[var(--muted-ivory)] uppercase"
+                  className="min-h-[44px] border border-[var(--charcoal)] px-4 py-2 text-xs text-[var(--muted-ivory)] uppercase"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creatingManual}
-                  className="border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2 text-xs font-semibold text-[var(--obsidian)] uppercase"
+                  className="min-h-[44px] border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2 text-xs font-semibold text-[var(--obsidian)] uppercase"
                 >
                   {creatingManual ? "Saving..." : "Save Lead"}
                 </button>
@@ -657,13 +767,13 @@ export function LeadsClient({
       {/* Lead Inspector & Configurable Compatibility Scoring Modal */}
       {detail && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-0 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto border border-[var(--antique-gold)]/40 bg-[var(--obsidian)] p-6">
+          <div className="max-h-[90dvh] w-full max-w-4xl overflow-y-auto border border-[var(--antique-gold)]/40 bg-[var(--obsidian)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
             <div className="flex items-start justify-between border-b border-[var(--charcoal)] pb-4">
-              <div>
+              <div className="min-w-0 pr-2">
                 <p className="text-[10px] tracking-[0.18em] text-[var(--antique-gold)] uppercase">
                   Lead Intelligence &amp; Compatibility Assessment
                 </p>
@@ -677,7 +787,8 @@ export function LeadsClient({
               <button
                 type="button"
                 onClick={() => setDetail(null)}
-                className="text-[var(--muted-ivory)]"
+                aria-label="Close lead inspector"
+                className="flex h-11 w-11 shrink-0 items-center justify-center text-[var(--muted-ivory)] hover:text-[var(--ivory)]"
               >
                 <X className="h-4 w-4" />
               </button>

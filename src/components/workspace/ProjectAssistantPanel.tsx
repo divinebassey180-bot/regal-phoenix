@@ -207,7 +207,7 @@ export function ProjectAssistantPanel({
           <select
             value={modelTier}
             onChange={(e) => setModelTier(e.target.value as ModelTier)}
-            className="mt-1.5 w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-xs text-[var(--ivory)]"
+            className="mt-1.5 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-xs text-[var(--ivory)]"
           >
             <option value="routine">Routine (gemini-helium)</option>
             <option value="reasoning">Deep Reasoning (gemini-4-neon)</option>
@@ -233,7 +233,7 @@ export function ProjectAssistantPanel({
                   setActiveConvId(c.id);
                   setModelTier(c.model_tier);
                 }}
-                className={`block w-full truncate border px-3 py-2 text-left text-xs transition-colors ${
+                className={`block min-h-[44px] w-full truncate border px-3 py-2 text-left text-xs transition-colors ${
                   activeConvId === c.id
                     ? "border-[var(--antique-gold)] bg-[var(--charcoal)] text-[var(--champagne)]"
                     : "border-[var(--charcoal)] bg-[var(--obsidian)] text-[var(--muted-ivory)] hover:text-[var(--ivory)]"
@@ -247,7 +247,7 @@ export function ProjectAssistantPanel({
       </aside>
 
       {/* Active Chat Panel */}
-      <div className="flex flex-col justify-between border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-5 lg:col-span-8">
+      <div className="flex flex-col justify-between border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-4 sm:p-5 lg:col-span-8">
         <div>
           <div className="border-b border-[var(--charcoal)] pb-3">
             <h2 className="text-xs font-medium tracking-[0.18em] text-[var(--antique-gold)] uppercase">
@@ -269,7 +269,7 @@ export function ProjectAssistantPanel({
             </div>
           )}
 
-          <div className="mt-4 max-h-[420px] space-y-4 overflow-y-auto pr-1">
+          <div className="mt-4 max-h-[52dvh] space-y-4 overflow-y-auto pr-1 sm:max-h-[420px]">
             {messages.length === 0 ? (
               <p className="py-10 text-center text-xs text-[var(--muted-ivory)]/65">
                 Ask about product architecture, traction, grants, or uploaded
@@ -333,19 +333,22 @@ export function ProjectAssistantPanel({
           </div>
         </div>
 
-        <form onSubmit={handleSend} className="mt-4 flex gap-2 border-t border-[var(--charcoal)] pt-4">
+        <form
+          onSubmit={handleSend}
+          className="mt-4 flex flex-col gap-2 border-t border-[var(--charcoal)] pt-4 sm:flex-row"
+        >
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask a grounded question about this project..."
-            className="flex-1 border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-xs text-[var(--ivory)] outline-none focus:border-[var(--antique-gold)]"
+            className="min-h-[44px] flex-1 border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-xs text-[var(--ivory)] outline-none focus:border-[var(--antique-gold)]"
           />
           {sending ? (
             <button
               type="button"
               onClick={handleCancel}
-              className="inline-flex items-center gap-1.5 border border-red-500/50 bg-red-950/40 px-4 py-2.5 text-xs font-semibold text-red-200 uppercase"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 border border-red-500/50 bg-red-950/40 px-4 py-2.5 text-xs font-semibold text-red-200 uppercase"
             >
               <Square className="h-3 w-3" />
               Stop
@@ -354,7 +357,7 @@ export function ProjectAssistantPanel({
             <button
               type="submit"
               disabled={!input.trim()}
-              className="inline-flex items-center gap-1.5 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2.5 text-xs font-semibold text-[var(--obsidian)] uppercase hover:bg-[var(--deep-antique-gold)] disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2.5 text-xs font-semibold text-[var(--obsidian)] uppercase hover:bg-[var(--deep-antique-gold)] disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
               Send

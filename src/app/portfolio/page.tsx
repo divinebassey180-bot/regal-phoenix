@@ -21,7 +21,7 @@ export default async function PortfolioArchivePage() {
   const experienceEntries = entries.filter((e) => e.section === "experience");
 
   return (
-    <div className="min-h-screen bg-[#0B0B0C] text-[#F3EFE6]">
+    <div className="min-h-dvh bg-[#0B0B0C] text-[#F3EFE6]">
       <Navbar
         brandName={profile.brand_name}
         profilePhotoUrl={profile.profile_photo_url}

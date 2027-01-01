@@ -1374,16 +1374,21 @@ export function GrantsClient({
 
       {/* Create Application Modal */}
       {createOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-lg border border-[var(--charcoal)] bg-[var(--obsidian)] p-6 space-y-4 text-xs">
-            <div className="flex items-center justify-between">
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-0 sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto border border-[var(--antique-gold)]/35 bg-[var(--obsidian)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-xs sm:p-6">
+            <div className="flex items-center justify-between border-b border-[var(--charcoal)] pb-3">
               <h2 className="font-display text-lg font-semibold text-[var(--ivory)]">
                 New Grant or Accelerator Application
               </h2>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="text-[var(--muted-ivory)] hover:text-[var(--ivory)]"
+                aria-label="Close new application dialog"
+                className="flex h-11 w-11 items-center justify-center text-[var(--muted-ivory)] hover:text-[var(--ivory)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1398,7 +1403,7 @@ export function GrantsClient({
                   value={programmeName}
                   onChange={(e) => setProgrammeName(e.target.value)}
                   placeholder="e.g. Y Combinator W27"
-                  className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)]"
+                  className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)]"
                 />
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -1413,7 +1418,7 @@ export function GrantsClient({
                         e.target.value as ApplicationProgrammeType
                       )
                     }
-                    className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-[var(--ivory)]"
+                    className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-[var(--ivory)]"
                   >
                     {PROGRAMME_TYPES.map((t) => (
                       <option key={t} value={t}>
@@ -1429,7 +1434,7 @@ export function GrantsClient({
                   <select
                     value={projectId}
                     onChange={(e) => setProjectId(e.target.value)}
-                    className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-[var(--ivory)]"
+                    className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-2 text-[var(--ivory)]"
                   >
                     <option value="">No project (flag missing facts)</option>
                     {projects.map((p) => (
@@ -1449,7 +1454,7 @@ export function GrantsClient({
                   value={applicationUrl}
                   onChange={(e) => setApplicationUrl(e.target.value)}
                   placeholder="https://apply.ycombinator.com/..."
-                  className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)]"
+                  className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)]"
                 />
               </div>
               <div>
@@ -1460,21 +1465,21 @@ export function GrantsClient({
                   value={identNotes}
                   onChange={(e) => setIdentNotes(e.target.value)}
                   placeholder="e.g. Applying for MedixDeck clinical triage platform"
-                  className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)]"
+                  className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)]"
                 />
               </div>
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={() => setCreateOpen(false)}
-                  className="border border-[var(--charcoal)] px-4 py-2 text-[var(--muted-ivory)] uppercase"
+                  className="min-h-[44px] border border-[var(--charcoal)] px-4 py-2 text-[var(--muted-ivory)] uppercase"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="border border-[var(--antique-gold)] bg-[var(--antique-gold)]/20 px-4 py-2 text-[var(--champagne)] uppercase disabled:opacity-50"
+                  className="min-h-[44px] border border-[var(--antique-gold)] bg-[var(--antique-gold)]/20 px-4 py-2 text-[var(--champagne)] uppercase disabled:opacity-50"
                 >
                   {creating ? "Creating..." : "Create Application"}
                 </button>

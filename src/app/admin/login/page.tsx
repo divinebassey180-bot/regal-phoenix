@@ -55,11 +55,11 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-[#0B0B0C] px-6 py-10 text-[#F3EFE6]">
+    <div className="flex min-h-dvh flex-col justify-between bg-[#0B0B0C] px-4 py-8 text-[#F3EFE6] sm:px-6 sm:py-10">
       <div>
         <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-xs tracking-[0.16em] text-[#D8D1C4] uppercase transition-colors hover:text-[#B08D57]"
+          href="/portfolio"
+          className="inline-flex min-h-[44px] items-center gap-2 text-xs tracking-[0.16em] text-[#D8D1C4] uppercase transition-colors hover:text-[#B08D57]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Portfolio

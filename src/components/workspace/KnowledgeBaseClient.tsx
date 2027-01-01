@@ -251,7 +251,7 @@ export function KnowledgeBaseClient({
           </p>
         </div>
 
-        <div className="min-w-60">
+        <div className="w-full sm:w-auto sm:min-w-60">
           <label className="block text-[10px] tracking-[0.16em] text-[var(--muted-ivory)]/70 uppercase">
             Active Project Scope
           </label>
@@ -259,7 +259,7 @@ export function KnowledgeBaseClient({
             value={selectedProjectId}
             onChange={(e) => handleProjectSwitch(e.target.value)}
             aria-label="Select project scope"
-            className="mt-1.5 w-full border border-[var(--antique-gold)]/40 bg-[var(--charcoal)]/40 px-3.5 py-2 text-xs text-[var(--ivory)] outline-none focus:border-[var(--antique-gold)]"
+            className="mt-1.5 min-h-[44px] w-full border border-[var(--antique-gold)]/40 bg-[var(--charcoal)]/40 px-3.5 py-2 text-xs text-[var(--ivory)] outline-none focus:border-[var(--antique-gold)]"
           >
             {projects.length === 0 ? (
               <option value="">No accessible projects</option>
@@ -281,11 +281,11 @@ export function KnowledgeBaseClient({
         </div>
       ) : (
         <>
-          <div className="flex gap-2 border-b border-[var(--charcoal)] pb-3">
+          <div className="flex flex-wrap gap-2 border-b border-[var(--charcoal)] pb-3">
             <button
               type="button"
               onClick={() => setActiveTab("documents")}
-              className={`inline-flex items-center gap-2 border px-4 py-2 text-xs tracking-[0.12em] uppercase transition-colors ${
+              className={`inline-flex min-h-[44px] items-center gap-2 border px-4 py-2 text-xs tracking-[0.1em] uppercase transition-colors ${
                 activeTab === "documents"
                   ? "border-[var(--antique-gold)] bg-[var(--antique-gold)] font-semibold text-[var(--obsidian)]"
                   : "border-[var(--charcoal)] bg-[var(--charcoal)]/30 text-[var(--muted-ivory)] hover:text-[var(--ivory)]"
@@ -297,7 +297,7 @@ export function KnowledgeBaseClient({
             <button
               type="button"
               onClick={() => setActiveTab("assistant")}
-              className={`inline-flex items-center gap-2 border px-4 py-2 text-xs tracking-[0.12em] uppercase transition-colors ${
+              className={`inline-flex min-h-[44px] items-center gap-2 border px-4 py-2 text-xs tracking-[0.1em] uppercase transition-colors ${
                 activeTab === "assistant"
                   ? "border-[var(--antique-gold)] bg-[var(--antique-gold)] font-semibold text-[var(--obsidian)]"
                   : "border-[var(--charcoal)] bg-[var(--charcoal)]/30 text-[var(--muted-ivory)] hover:text-[var(--ivory)]"
@@ -320,9 +320,9 @@ export function KnowledgeBaseClient({
             <>
               {/* Upload & Ingest Panel */}
           {canManage && (
-            <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-6">
+            <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-4 sm:p-6">
               <h2 className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] text-[var(--antique-gold)] uppercase">
-                <Upload className="h-3.5 w-3.5" />
+                <Upload className="h-3.5 w-3.5 shrink-0" />
                 Ingest Document (PDF, DOCX, PPTX, XLSX, CSV, PNG/JPEG/WEBP,
                 JSON, MD, TXT)
               </h2>
@@ -354,7 +354,7 @@ export function KnowledgeBaseClient({
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Document title (optional)"
-                    className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-xs text-[var(--ivory)] outline-none focus:border-[var(--antique-gold)]"
+                    className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-xs text-[var(--ivory)] outline-none focus:border-[var(--antique-gold)]"
                   />
                 </div>
                 <div className="sm:col-span-3">
@@ -362,7 +362,7 @@ export function KnowledgeBaseClient({
                     value={targetVersionDocId}
                     onChange={(e) => setTargetVersionDocId(e.target.value)}
                     aria-label="Upload as new version of existing document"
-                    className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2.5 text-xs text-[var(--ivory)]"
+                    className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2.5 text-xs text-[var(--ivory)]"
                   >
                     <option value="">New Document</option>
                     {documents.map((d) => (
@@ -377,14 +377,14 @@ export function KnowledgeBaseClient({
                     ref={fileInputRef}
                     type="file"
                     accept=".pdf,.docx,.pptx,.xlsx,.csv,.png,.jpg,.jpeg,.webp,.json,.md,.markdown,.txt"
-                    className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-xs text-[var(--muted-ivory)] file:mr-3 file:border-0 file:bg-[var(--charcoal)] file:px-2.5 file:py-1 file:text-[11px] file:text-[var(--champagne)]"
+                    className="min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-xs text-[var(--muted-ivory)] file:mr-3 file:border-0 file:bg-[var(--charcoal)] file:px-2.5 file:py-1 file:text-[11px] file:text-[var(--champagne)]"
                   />
                 </div>
                 <div className="sm:col-span-2">
                   <button
                     type="submit"
                     disabled={uploading}
-                    className="w-full border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2.5 text-xs font-semibold tracking-[0.12em] text-[var(--obsidian)] uppercase hover:bg-[var(--deep-antique-gold)] disabled:opacity-50"
+                    className="min-h-[44px] w-full border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2.5 text-xs font-semibold tracking-[0.12em] text-[var(--obsidian)] uppercase hover:bg-[var(--deep-antique-gold)] disabled:opacity-50"
                   >
                     {uploading ? "Indexing..." : "Upload"}
                   </button>
@@ -394,7 +394,7 @@ export function KnowledgeBaseClient({
           )}
 
           {/* Semantic Retrieval Tester */}
-          <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-6">
+          <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-4 sm:p-6">
             <h2 className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] text-[var(--antique-gold)] uppercase">
               <Search className="h-3.5 w-3.5" />
               Semantic Retrieval &amp; Citations
@@ -408,13 +408,13 @@ export function KnowledgeBaseClient({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Ask a question or search project knowledge (e.g. 'What is our traction or clinical workflow?')"
-                className="flex-1 border border-[var(--charcoal)] bg-[var(--obsidian)] px-4 py-2.5 text-xs text-[var(--ivory)] outline-none focus:border-[var(--antique-gold)]"
+                placeholder="Ask a question or search project knowledge..."
+                className="min-h-[44px] flex-1 border border-[var(--charcoal)] bg-[var(--obsidian)] px-4 py-2.5 text-xs text-[var(--ivory)] outline-none focus:border-[var(--antique-gold)]"
               />
               <button
                 type="submit"
                 disabled={searching || !searchQuery.trim()}
-                className="border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-5 py-2.5 text-xs font-semibold tracking-[0.12em] text-[var(--obsidian)] uppercase hover:bg-[var(--deep-antique-gold)] disabled:opacity-50"
+                className="min-h-[44px] border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-5 py-2.5 text-xs font-semibold tracking-[0.12em] text-[var(--obsidian)] uppercase hover:bg-[var(--deep-antique-gold)] disabled:opacity-50"
               >
                 {searching ? "Searching..." : "Retrieve"}
               </button>
@@ -449,7 +449,7 @@ export function KnowledgeBaseClient({
                             ({m.file_name})
                           </span>
                         </span>
-                        <div className="flex items-center gap-2 text-[10px] tracking-[0.1em] uppercase">
+                        <div className="flex flex-wrap items-center gap-2 text-[10px] tracking-[0.1em] uppercase">
                           {m.page_number && (
                             <span className="border border-[var(--charcoal)] px-2 py-0.5 text-[var(--muted-ivory)]">
                               Page {m.page_number}
@@ -475,8 +475,8 @@ export function KnowledgeBaseClient({
             )}
           </section>
 
-          {/* Document Library Table */}
-          <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-6">
+          {/* Document Library */}
+          <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-4 sm:p-6">
             <h2 className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] text-[var(--antique-gold)] uppercase">
               <FileText className="h-3.5 w-3.5" />
               Project Documents ({documents.length})
@@ -491,89 +491,167 @@ export function KnowledgeBaseClient({
                 No documents indexed in this project yet.
               </p>
             ) : (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[var(--charcoal)] text-[10px] tracking-[0.14em] text-[var(--muted-ivory)]/70 uppercase">
-                      <th className="py-2.5 pr-4">Document</th>
-                      <th className="py-2.5 pr-4">Format</th>
-                      <th className="py-2.5 pr-4">Status</th>
-                      <th className="py-2.5 pr-4">Version</th>
-                      <th className="py-2.5 pr-4">Chunks</th>
-                      <th className="py-2.5 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--charcoal)]">
-                    {documents.map((doc) => (
-                      <tr key={doc.id}>
-                        <td className="py-3 pr-4">
-                          <p className="font-medium text-[var(--ivory)]">
+              <>
+                {/* Mobile Card Layout */}
+                <div className="mt-4 space-y-3 md:hidden">
+                  {documents.map((doc) => (
+                    <article
+                      key={doc.id}
+                      className="space-y-3 border border-[var(--charcoal)] bg-[var(--obsidian)]/80 p-4"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="truncate font-display text-sm font-semibold text-[var(--ivory)]">
                             {doc.title}
-                          </p>
-                          <p className="text-[11px] text-[var(--muted-ivory)]/65">
+                          </h3>
+                          <p className="truncate text-[11px] text-[var(--muted-ivory)]/65">
                             {doc.file_name}
                           </p>
-                          {doc.processing_error && (
-                            <p className="mt-1 text-[11px] text-red-300">
-                              {doc.processing_error}
-                            </p>
-                          )}
-                        </td>
-                        <td className="py-3 pr-4 uppercase">
-                          <span className="border border-[var(--charcoal)] bg-[var(--obsidian)] px-2 py-0.5 text-[10px]">
-                            {doc.file_format}
-                          </span>
-                        </td>
-                        <td className="py-3 pr-4">
-                          <span
-                            className={`border px-2 py-0.5 text-[10px] uppercase ${
-                              doc.processing_status === "ready"
-                                ? "border-emerald-500/40 bg-emerald-950/30 text-emerald-300"
-                                : doc.processing_status === "failed"
-                                  ? "border-red-500/40 bg-red-950/30 text-red-300"
-                                  : "border-[var(--antique-gold)]/40 text-[var(--champagne)]"
-                            }`}
+                        </div>
+                        <span
+                          className={`shrink-0 border px-2 py-0.5 text-[10px] uppercase ${
+                            doc.processing_status === "ready"
+                              ? "border-emerald-500/40 bg-emerald-950/30 text-emerald-300"
+                              : doc.processing_status === "failed"
+                                ? "border-red-500/40 bg-red-950/30 text-red-300"
+                                : "border-[var(--antique-gold)]/40 text-[var(--champagne)]"
+                          }`}
+                        >
+                          {doc.processing_status}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2 text-[11px] text-[var(--muted-ivory)]/80">
+                        <span className="border border-[var(--charcoal)] bg-[var(--charcoal)]/40 px-2 py-0.5 uppercase">
+                          {doc.file_format}
+                        </span>
+                        <span>v{doc.version_count}</span>
+                        <span>· {doc.chunk_count} chunks</span>
+                      </div>
+
+                      {doc.processing_error && (
+                        <p className="text-[11px] text-red-300">
+                          {doc.processing_error}
+                        </p>
+                      )}
+
+                      <div className="flex items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleInspect(doc.id)}
+                          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 border border-[var(--charcoal)] px-3 py-2 text-xs text-[var(--ivory)] hover:border-[var(--antique-gold)]"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          Inspect
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDownload(doc.id)}
+                          aria-label={`Download ${doc.title}`}
+                          className="flex h-11 w-11 items-center justify-center border border-[var(--charcoal)] text-[var(--muted-ivory)] hover:border-[var(--antique-gold)]"
+                        >
+                          <Download className="h-4 w-4" />
+                        </button>
+                        {canManage && (
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(doc.id)}
+                            aria-label={`Delete ${doc.title}`}
+                            className="flex h-11 w-11 items-center justify-center border border-[var(--charcoal)] text-[var(--muted-ivory)] hover:border-red-500/50 hover:text-red-300"
                           >
-                            {doc.processing_status}
-                          </span>
-                        </td>
-                        <td className="py-3 pr-4">v{doc.version_count}</td>
-                        <td className="py-3 pr-4">{doc.chunk_count}</td>
-                        <td className="py-3 text-right">
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleInspect(doc.id)}
-                              title="Inspect chunks & versions"
-                              className="border border-[var(--charcoal)] p-1.5 text-[var(--muted-ivory)] hover:border-[var(--antique-gold)] hover:text-[var(--ivory)]"
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+
+                {/* Desktop Table Layout */}
+                <div className="mt-4 hidden overflow-x-auto md:block">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[var(--charcoal)] text-[10px] tracking-[0.14em] text-[var(--muted-ivory)]/70 uppercase">
+                        <th className="py-2.5 pr-4">Document</th>
+                        <th className="py-2.5 pr-4">Format</th>
+                        <th className="py-2.5 pr-4">Status</th>
+                        <th className="py-2.5 pr-4">Version</th>
+                        <th className="py-2.5 pr-4">Chunks</th>
+                        <th className="py-2.5 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--charcoal)]">
+                      {documents.map((doc) => (
+                        <tr key={doc.id}>
+                          <td className="py-3 pr-4">
+                            <p className="font-medium text-[var(--ivory)]">
+                              {doc.title}
+                            </p>
+                            <p className="text-[11px] text-[var(--muted-ivory)]/65">
+                              {doc.file_name}
+                            </p>
+                            {doc.processing_error && (
+                              <p className="mt-1 text-[11px] text-red-300">
+                                {doc.processing_error}
+                              </p>
+                            )}
+                          </td>
+                          <td className="py-3 pr-4 uppercase">
+                            <span className="border border-[var(--charcoal)] bg-[var(--obsidian)] px-2 py-0.5 text-[10px]">
+                              {doc.file_format}
+                            </span>
+                          </td>
+                          <td className="py-3 pr-4">
+                            <span
+                              className={`border px-2 py-0.5 text-[10px] uppercase ${
+                                doc.processing_status === "ready"
+                                  ? "border-emerald-500/40 bg-emerald-950/30 text-emerald-300"
+                                  : doc.processing_status === "failed"
+                                    ? "border-red-500/40 bg-red-950/30 text-red-300"
+                                    : "border-[var(--antique-gold)]/40 text-[var(--champagne)]"
+                              }`}
                             >
-                              <Eye className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDownload(doc.id)}
-                              title="Signed private download"
-                              className="border border-[var(--charcoal)] p-1.5 text-[var(--muted-ivory)] hover:border-[var(--antique-gold)] hover:text-[var(--ivory)]"
-                            >
-                              <Download className="h-3.5 w-3.5" />
-                            </button>
-                            {canManage && (
+                              {doc.processing_status}
+                            </span>
+                          </td>
+                          <td className="py-3 pr-4">v{doc.version_count}</td>
+                          <td className="py-3 pr-4">{doc.chunk_count}</td>
+                          <td className="py-3 text-right">
+                            <div className="inline-flex items-center gap-1.5">
                               <button
                                 type="button"
-                                onClick={() => handleDelete(doc.id)}
-                                title="Delete document"
-                                className="border border-[var(--charcoal)] p-1.5 text-[var(--muted-ivory)] hover:border-red-500/50 hover:text-red-300"
+                                onClick={() => handleInspect(doc.id)}
+                                title="Inspect chunks & versions"
+                                className="border border-[var(--charcoal)] p-1.5 text-[var(--muted-ivory)] hover:border-[var(--antique-gold)] hover:text-[var(--ivory)]"
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <Eye className="h-3.5 w-3.5" />
                               </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleDownload(doc.id)}
+                                title="Signed private download"
+                                className="border border-[var(--charcoal)] p-1.5 text-[var(--muted-ivory)] hover:border-[var(--antique-gold)] hover:text-[var(--ivory)]"
+                              >
+                                <Download className="h-3.5 w-3.5" />
+                              </button>
+                              {canManage && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDelete(doc.id)}
+                                  title="Delete document"
+                                  className="border border-[var(--charcoal)] p-1.5 text-[var(--muted-ivory)] hover:border-red-500/50 hover:text-red-300"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </section>
             </>
@@ -584,24 +662,25 @@ export function KnowledgeBaseClient({
       {/* Inspect Document Modal */}
       {(inspectDoc || loadingInspect) && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-0 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="max-h-[85vh] w-full max-w-3xl overflow-y-auto border border-[var(--antique-gold)]/40 bg-[var(--obsidian)] p-6">
+          <div className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto border border-[var(--antique-gold)]/40 bg-[var(--obsidian)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
             <div className="flex items-center justify-between border-b border-[var(--charcoal)] pb-4">
-              <div>
+              <div className="min-w-0 pr-2">
                 <p className="text-[10px] tracking-[0.18em] text-[var(--antique-gold)] uppercase">
                   Document Inspector
                 </p>
-                <h2 className="font-display text-base font-semibold text-[var(--ivory)]">
+                <h2 className="truncate font-display text-base font-semibold text-[var(--ivory)]">
                   {inspectDoc?.document.title ?? "Loading..."}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setInspectDoc(null)}
-                className="text-[var(--muted-ivory)] hover:text-[var(--ivory)]"
+                aria-label="Close document inspector"
+                className="flex h-11 w-11 shrink-0 items-center justify-center text-[var(--muted-ivory)] hover:text-[var(--ivory)]"
               >
                 <X className="h-4 w-4" />
               </button>

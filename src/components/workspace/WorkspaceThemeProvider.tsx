@@ -35,7 +35,7 @@ export function WorkspaceThemeProvider({
     >
       <div
         style={cssVars}
-        className="min-h-screen bg-[var(--obsidian)] text-[var(--ivory)]"
+        className="min-h-dvh overflow-x-clip bg-[var(--obsidian)] text-[var(--ivory)]"
       >
         {children}
       </div>
