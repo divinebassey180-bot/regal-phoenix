@@ -4,6 +4,8 @@ import { estimateTokenCount } from "@/server/documents/chunker";
 import {
   checkOrganisationAiQuota,
   getGeminiClient,
+  getModelFallbackChain,
+  isModelFallbackEligibleError,
   recordAiUsage,
 } from "@/server/gemini/client";
 
@@ -192,7 +194,8 @@ export async function generateGeminiText(params: {
     );
   }
 
-  const model = routeModelForTask(params.taskType, params.tierOverride);
+  const primaryModel = routeModelForTask(params.taskType, params.tierOverride);
+  const candidateModels = getModelFallbackChain(primaryModel);
   const ai = getGeminiClient();
   const timeoutMs = params.timeoutMs ?? 60_000;
   const startedAt = Date.now();
@@ -204,70 +207,11 @@ export async function generateGeminiText(params: {
       : params.prompt;
 
   let lastError: unknown;
-  for (let attempt = 0; attempt <= 2; attempt++) {
-    if (params.signal?.aborted) {
-      await recordAiUsage(params.supabase, {
-        organisationId: params.organisationId,
-        projectId: params.projectId,
-        userId: params.userId,
-        model,
-        taskType: params.taskType,
-        inputTokens: estimateTokenCount(trimmedPrompt),
-        outputTokens: 0,
-        latencyMs: Date.now() - startedAt,
-        status: "cancelled",
-        errorMessage: "Cancelled by caller",
-      });
-      throw new Error("Gemini request was cancelled.");
-    }
+  for (let mIdx = 0; mIdx < candidateModels.length; mIdx += 1) {
+    const model = candidateModels[mIdx];
+    let switchedModel = false;
 
-    try {
-      const interaction = await ai.interactions.create(
-        {
-          model,
-          input: trimmedPrompt,
-          system_instruction: params.systemInstruction,
-          ...(params.previousInteractionId
-            ? { previous_interaction_id: params.previousInteractionId }
-            : {}),
-          generation_config: {
-            max_output_tokens: params.maxOutputTokens ?? 2048,
-          },
-        },
-        {
-          timeout: timeoutMs,
-          signal: params.signal,
-        }
-      );
-
-      const text = interaction.output_text?.trim() ?? "";
-      const inputTokens =
-        interaction.usage?.total_input_tokens ??
-        estimateTokenCount(params.systemInstruction + trimmedPrompt);
-      const outputTokens =
-        interaction.usage?.total_output_tokens ?? estimateTokenCount(text);
-
-      await recordAiUsage(params.supabase, {
-        organisationId: params.organisationId,
-        projectId: params.projectId,
-        userId: params.userId,
-        model,
-        taskType: params.taskType,
-        inputTokens,
-        outputTokens,
-        latencyMs: Date.now() - startedAt,
-        status: "completed",
-      });
-
-      return {
-        text,
-        model,
-        interactionId: interaction.id ?? null,
-        inputTokens,
-        outputTokens,
-      };
-    } catch (err) {
-      lastError = err;
+    for (let attempt = 0; attempt <= 2; attempt++) {
       if (params.signal?.aborted) {
         await recordAiUsage(params.supabase, {
           organisationId: params.organisationId,
@@ -279,16 +223,94 @@ export async function generateGeminiText(params: {
           outputTokens: 0,
           latencyMs: Date.now() - startedAt,
           status: "cancelled",
-          errorMessage: "Request aborted",
+          errorMessage: "Cancelled by caller",
         });
-        throw new Error("Gemini request cancelled.");
+        throw new Error("Gemini request was cancelled.");
       }
 
-      if (attempt < 2 && isTransientError(err)) {
-        const backoffMs = 500 * Math.pow(2, attempt) + Math.random() * 250;
-        await sleep(backoffMs, params.signal);
-        continue;
+      try {
+        const interaction = await ai.interactions.create(
+          {
+            model,
+            input: trimmedPrompt,
+            system_instruction: params.systemInstruction,
+            ...(params.previousInteractionId
+              ? { previous_interaction_id: params.previousInteractionId }
+              : {}),
+            generation_config: {
+              max_output_tokens: params.maxOutputTokens ?? 2048,
+            },
+          },
+          {
+            timeout: Math.min(timeoutMs, 25_000),
+            maxRetries: 0,
+            signal: params.signal,
+          }
+        );
+
+        const text = interaction.output_text?.trim() ?? "";
+        const inputTokens =
+          interaction.usage?.total_input_tokens ??
+          estimateTokenCount(params.systemInstruction + trimmedPrompt);
+        const outputTokens =
+          interaction.usage?.total_output_tokens ?? estimateTokenCount(text);
+
+        await recordAiUsage(params.supabase, {
+          organisationId: params.organisationId,
+          projectId: params.projectId,
+          userId: params.userId,
+          model,
+          taskType: params.taskType,
+          inputTokens,
+          outputTokens,
+          latencyMs: Date.now() - startedAt,
+          status: "completed",
+        });
+
+        return {
+          text,
+          model,
+          interactionId: interaction.id ?? null,
+          inputTokens,
+          outputTokens,
+        };
+      } catch (err) {
+        lastError = err;
+        if (params.signal?.aborted) {
+          await recordAiUsage(params.supabase, {
+            organisationId: params.organisationId,
+            projectId: params.projectId,
+            userId: params.userId,
+            model,
+            taskType: params.taskType,
+            inputTokens: estimateTokenCount(trimmedPrompt),
+            outputTokens: 0,
+            latencyMs: Date.now() - startedAt,
+            status: "cancelled",
+            errorMessage: "Request aborted",
+          });
+          throw new Error("Gemini request cancelled.");
+        }
+
+        // Switch immediately to fallback model if this model is out of quota / unavailable / overloaded
+        if (
+          mIdx < candidateModels.length - 1 &&
+          isModelFallbackEligibleError(err)
+        ) {
+          switchedModel = true;
+          break;
+        }
+
+        if (attempt < 2 && isTransientError(err)) {
+          const backoffMs = 500 * Math.pow(2, attempt) + Math.random() * 250;
+          await sleep(backoffMs, params.signal);
+          continue;
+        }
+        break;
       }
+    }
+
+    if (!switchedModel) {
       break;
     }
   }
@@ -299,7 +321,7 @@ export async function generateGeminiText(params: {
     organisationId: params.organisationId,
     projectId: params.projectId,
     userId: params.userId,
-    model,
+    model: primaryModel,
     taskType: params.taskType,
     inputTokens: estimateTokenCount(trimmedPrompt),
     outputTokens: 0,
@@ -349,76 +371,94 @@ export async function generateStructuredJson<T>(params: {
     );
   }
 
-  const model = routeModelForTask(params.taskType, params.tierOverride);
+  const primaryModel = routeModelForTask(params.taskType, params.tierOverride);
+  const candidateModels = getModelFallbackChain(primaryModel);
   const ai = getGeminiClient();
   const startedAt = Date.now();
+  let lastError: unknown;
 
-  try {
-    const interaction = await ai.interactions.create(
-      {
+  for (let mIdx = 0; mIdx < candidateModels.length; mIdx += 1) {
+    const model = candidateModels[mIdx];
+    try {
+      const interaction = await ai.interactions.create(
+        {
+          model,
+          input: params.prompt,
+          system_instruction: params.systemInstruction,
+          generation_config: {
+            max_output_tokens: params.maxOutputTokens ?? 2048,
+          },
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+            schema: params.jsonSchema,
+          },
+        },
+        {
+          timeout: Math.min(params.timeoutMs ?? 25_000, 25_000),
+          maxRetries: 0,
+          signal: params.signal,
+        }
+      );
+
+      const rawText = interaction.output_text?.trim() ?? "{}";
+      const parsedJson = JSON.parse(rawText);
+      const validated = params.zodSchema.parse(parsedJson);
+
+      const inputTokens =
+        interaction.usage?.total_input_tokens ??
+        estimateTokenCount(params.systemInstruction + params.prompt);
+      const outputTokens =
+        interaction.usage?.total_output_tokens ?? estimateTokenCount(rawText);
+
+      await recordAiUsage(params.supabase, {
+        organisationId: params.organisationId,
+        projectId: params.projectId,
+        userId: params.userId,
         model,
-        input: params.prompt,
-        system_instruction: params.systemInstruction,
-        generation_config: {
-          max_output_tokens: params.maxOutputTokens ?? 2048,
-        },
-        response_format: {
-          type: "text",
-          mime_type: "application/json",
-          schema: params.jsonSchema,
-        },
-      },
-      {
-        timeout: params.timeoutMs ?? 60_000,
-        signal: params.signal,
+        taskType: params.taskType,
+        inputTokens,
+        outputTokens,
+        latencyMs: Date.now() - startedAt,
+        status: "completed",
+      });
+
+      return {
+        data: validated,
+        model,
+        inputTokens,
+        outputTokens,
+      };
+    } catch (err) {
+      lastError = err;
+      if (
+        !params.signal?.aborted &&
+        mIdx < candidateModels.length - 1 &&
+        isModelFallbackEligibleError(err)
+      ) {
+        continue;
       }
-    );
-
-    const rawText = interaction.output_text?.trim() ?? "{}";
-    const parsedJson = JSON.parse(rawText);
-    const validated = params.zodSchema.parse(parsedJson);
-
-    const inputTokens =
-      interaction.usage?.total_input_tokens ??
-      estimateTokenCount(params.systemInstruction + params.prompt);
-    const outputTokens =
-      interaction.usage?.total_output_tokens ?? estimateTokenCount(rawText);
-
-    await recordAiUsage(params.supabase, {
-      organisationId: params.organisationId,
-      projectId: params.projectId,
-      userId: params.userId,
-      model,
-      taskType: params.taskType,
-      inputTokens,
-      outputTokens,
-      latencyMs: Date.now() - startedAt,
-      status: "completed",
-    });
-
-    return {
-      data: validated,
-      model,
-      inputTokens,
-      outputTokens,
-    };
-  } catch (err) {
-    const errMsg =
-      err instanceof Error ? err.message : "Structured JSON generation failed.";
-    await recordAiUsage(params.supabase, {
-      organisationId: params.organisationId,
-      projectId: params.projectId,
-      userId: params.userId,
-      model,
-      taskType: params.taskType,
-      inputTokens: estimateTokenCount(params.prompt),
-      outputTokens: 0,
-      latencyMs: Date.now() - startedAt,
-      status: params.signal?.aborted ? "cancelled" : "failed",
-      errorMessage: errMsg,
-    });
-    throw err;
+      break;
+    }
   }
+
+  const errMsg =
+    lastError instanceof Error
+      ? lastError.message
+      : "Structured JSON generation failed.";
+  await recordAiUsage(params.supabase, {
+    organisationId: params.organisationId,
+    projectId: params.projectId,
+    userId: params.userId,
+    model: primaryModel,
+    taskType: params.taskType,
+    inputTokens: estimateTokenCount(params.prompt),
+    outputTokens: 0,
+    latencyMs: Date.now() - startedAt,
+    status: params.signal?.aborted ? "cancelled" : "failed",
+    errorMessage: errMsg,
+  });
+  throw lastError instanceof Error ? lastError : new Error(errMsg);
 }
 
 export async function generateGeminiVisionStructuredJson<T>(params: {
@@ -461,85 +501,100 @@ export async function generateGeminiVisionStructuredJson<T>(params: {
     );
   }
 
-  const model = routeModelForTask(params.taskType, params.tierOverride);
+  const primaryModel = routeModelForTask(params.taskType, params.tierOverride);
+  const candidateModels = getModelFallbackChain(primaryModel);
   const ai = getGeminiClient();
   const startedAt = Date.now();
   const base64Data = params.imageBuffer.toString("base64");
+  let lastError: unknown;
 
-  try {
-    const interaction = await ai.interactions.create(
-      {
-        model,
-        input: [
-          { type: "text", text: params.prompt },
-          {
-            type: "image",
-            data: base64Data,
-            mime_type: params.mimeType,
+  for (let mIdx = 0; mIdx < candidateModels.length; mIdx += 1) {
+    const model = candidateModels[mIdx];
+    try {
+      const interaction = await ai.interactions.create(
+        {
+          model,
+          input: [
+            { type: "text", text: params.prompt },
+            {
+              type: "image",
+              data: base64Data,
+              mime_type: params.mimeType,
+            },
+          ],
+          system_instruction: params.systemInstruction,
+          generation_config: {
+            max_output_tokens: params.maxOutputTokens ?? 3500,
           },
-        ],
-        system_instruction: params.systemInstruction,
-        generation_config: {
-          max_output_tokens: params.maxOutputTokens ?? 3500,
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+            schema: params.jsonSchema,
+          },
         },
-        response_format: {
-          type: "text",
-          mime_type: "application/json",
-          schema: params.jsonSchema,
-        },
-      },
-      {
-        timeout: params.timeoutMs ?? 60_000,
+        {
+          timeout: Math.min(params.timeoutMs ?? 25_000, 25_000),
+          maxRetries: 0,
+        }
+      );
+
+      const rawText = interaction.output_text?.trim() ?? "{}";
+      const parsedJson = JSON.parse(rawText);
+      const validated = params.zodSchema.parse(parsedJson);
+
+      const inputTokens =
+        interaction.usage?.total_input_tokens ??
+        Math.ceil(params.imageBuffer.length / 512) +
+          estimateTokenCount(params.systemInstruction + params.prompt);
+      const outputTokens =
+        interaction.usage?.total_output_tokens ?? estimateTokenCount(rawText);
+
+      await recordAiUsage(params.supabase, {
+        organisationId: params.organisationId,
+        projectId: params.projectId,
+        userId: params.userId,
+        model,
+        taskType: params.taskType,
+        inputTokens,
+        outputTokens,
+        latencyMs: Date.now() - startedAt,
+        status: "completed",
+      });
+
+      return {
+        data: validated,
+        model,
+        inputTokens,
+        outputTokens,
+      };
+    } catch (err) {
+      lastError = err;
+      if (
+        mIdx < candidateModels.length - 1 &&
+        isModelFallbackEligibleError(err)
+      ) {
+        continue;
       }
-    );
-
-    const rawText = interaction.output_text?.trim() ?? "{}";
-    const parsedJson = JSON.parse(rawText);
-    const validated = params.zodSchema.parse(parsedJson);
-
-    const inputTokens =
-      interaction.usage?.total_input_tokens ??
-      Math.ceil(params.imageBuffer.length / 512) +
-        estimateTokenCount(params.systemInstruction + params.prompt);
-    const outputTokens =
-      interaction.usage?.total_output_tokens ?? estimateTokenCount(rawText);
-
-    await recordAiUsage(params.supabase, {
-      organisationId: params.organisationId,
-      projectId: params.projectId,
-      userId: params.userId,
-      model,
-      taskType: params.taskType,
-      inputTokens,
-      outputTokens,
-      latencyMs: Date.now() - startedAt,
-      status: "completed",
-    });
-
-    return {
-      data: validated,
-      model,
-      inputTokens,
-      outputTokens,
-    };
-  } catch (err) {
-    const errMsg =
-      err instanceof Error
-        ? err.message
-        : "Multimodal vision JSON generation failed.";
-    await recordAiUsage(params.supabase, {
-      organisationId: params.organisationId,
-      projectId: params.projectId,
-      userId: params.userId,
-      model,
-      taskType: params.taskType,
-      inputTokens: Math.ceil(params.imageBuffer.length / 512) + 200,
-      outputTokens: 0,
-      latencyMs: Date.now() - startedAt,
-      status: "failed",
-      errorMessage: errMsg,
-    });
-    throw err;
+      break;
+    }
   }
+
+  const errMsg =
+    lastError instanceof Error
+      ? lastError.message
+      : "Multimodal vision JSON generation failed.";
+  await recordAiUsage(params.supabase, {
+    organisationId: params.organisationId,
+    projectId: params.projectId,
+    userId: params.userId,
+    model: primaryModel,
+    taskType: params.taskType,
+    inputTokens: Math.ceil(params.imageBuffer.length / 512) + 200,
+    outputTokens: 0,
+    latencyMs: Date.now() - startedAt,
+    status: "failed",
+    errorMessage: errMsg,
+  });
+  throw lastError instanceof Error ? lastError : new Error(errMsg);
 }
 

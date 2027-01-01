@@ -16,6 +16,41 @@ export function selectGeminiModel(tier: GeminiModelTier): string {
   }
 }
 
+export function getModelFallbackChain(primaryModel: string): string[] {
+  return Array.from(
+    new Set([
+      primaryModel,
+      "gemini-4-helium",
+      "gemini-3.8-flash",
+      "gemini-helium",
+      "gemini-3.5-flash-lite",
+    ])
+  );
+}
+
+export function isModelFallbackEligibleError(err: unknown): boolean {
+  const status = (err as { status?: number } | null)?.status;
+  if (status === 429 || status === 503 || status === 404 || status === 504) {
+    return true;
+  }
+  const name = err instanceof Error ? err.name.toLowerCase() : "";
+  const msg =
+    err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
+  return (
+    name.includes("timeout") ||
+    msg.includes("429") ||
+    msg.includes("quota") ||
+    msg.includes("rate limit") ||
+    msg.includes("503") ||
+    msg.includes("high demand") ||
+    msg.includes("404") ||
+    msg.includes("no longer available") ||
+    msg.includes("504") ||
+    msg.includes("timed out") ||
+    msg.includes("timeout")
+  );
+}
+
 export function getGeminiClient(): GoogleGenAI {
   if (typeof window !== "undefined") {
     throw new Error("Gemini client must only be instantiated server-side.");
@@ -240,7 +275,8 @@ export async function extractOcrWithGemini(params: {
   }
 
   const ai = getGeminiClient();
-  const model = selectGeminiModel("routine");
+  const primaryModel = selectGeminiModel("routine");
+  const candidateModels = getModelFallbackChain(primaryModel);
   const startedAt = Date.now();
   const base64Data = params.buffer.toString("base64");
 
@@ -253,59 +289,80 @@ export async function extractOcrWithGemini(params: {
   ].join("\n");
 
   const isPdf = params.mimeType === "application/pdf";
+  let lastErr: unknown;
 
-  try {
-    const interaction = await ai.interactions.create({
-      model,
-      input: [
-        { type: "text", text: prompt },
-        isPdf
-          ? { type: "document", data: base64Data, mime_type: "application/pdf" }
-          : {
-              type: "image",
-              data: base64Data,
-              mime_type: params.mimeType as
-                | "image/png"
-                | "image/jpeg"
-                | "image/webp",
-            },
-      ],
-    });
+  for (let idx = 0; idx < candidateModels.length; idx += 1) {
+    const model = candidateModels[idx];
+    try {
+      const interaction = await ai.interactions.create(
+        {
+          model,
+          input: [
+            { type: "text", text: prompt },
+            isPdf
+              ? {
+                  type: "document",
+                  data: base64Data,
+                  mime_type: "application/pdf",
+                }
+              : {
+                  type: "image",
+                  data: base64Data,
+                  mime_type: params.mimeType as
+                    | "image/png"
+                    | "image/jpeg"
+                    | "image/webp",
+                },
+          ],
+        },
+        {
+          timeout: 25_000,
+          maxRetries: 0,
+        }
+      );
 
-    const text = interaction.output_text?.trim() ?? "";
-    const inputTokens =
-      interaction.usage?.total_input_tokens ??
-      Math.ceil(params.buffer.length / 512) + 200;
-    const outputTokens =
-      interaction.usage?.total_output_tokens ?? estimateTokenCount(text);
+      const text = interaction.output_text?.trim() ?? "";
+      const inputTokens =
+        interaction.usage?.total_input_tokens ??
+        Math.ceil(params.buffer.length / 512) + 200;
+      const outputTokens =
+        interaction.usage?.total_output_tokens ?? estimateTokenCount(text);
 
-    await recordAiUsage(params.supabase, {
-      organisationId: params.organisationId,
-      projectId: params.projectId,
-      userId: params.userId,
-      model,
-      taskType: isPdf ? "ocr.pdf" : "ocr.image",
-      inputTokens,
-      outputTokens,
-      latencyMs: Date.now() - startedAt,
-      status: "completed",
-    });
+      await recordAiUsage(params.supabase, {
+        organisationId: params.organisationId,
+        projectId: params.projectId,
+        userId: params.userId,
+        model,
+        taskType: isPdf ? "ocr.pdf" : "ocr.image",
+        inputTokens,
+        outputTokens,
+        latencyMs: Date.now() - startedAt,
+        status: "completed",
+      });
 
-    return text;
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "OCR extraction failed.";
-    await recordAiUsage(params.supabase, {
-      organisationId: params.organisationId,
-      projectId: params.projectId,
-      userId: params.userId,
-      model,
-      taskType: isPdf ? "ocr.pdf" : "ocr.image",
-      inputTokens: 200,
-      outputTokens: 0,
-      latencyMs: Date.now() - startedAt,
-      status: "failed",
-      errorMessage: msg,
-    });
-    throw err;
+      return text;
+    } catch (err) {
+      lastErr = err;
+      if (idx < candidateModels.length - 1 && isModelFallbackEligibleError(err)) {
+        continue;
+      }
+      break;
+    }
   }
+
+  const msg =
+    lastErr instanceof Error ? lastErr.message : "OCR extraction failed.";
+  await recordAiUsage(params.supabase, {
+    organisationId: params.organisationId,
+    projectId: params.projectId,
+    userId: params.userId,
+    model: primaryModel,
+    taskType: isPdf ? "ocr.pdf" : "ocr.image",
+    inputTokens: 200,
+    outputTokens: 0,
+    latencyMs: Date.now() - startedAt,
+    status: "failed",
+    errorMessage: msg,
+  });
+  throw lastErr instanceof Error ? lastErr : new Error(msg);
 }
