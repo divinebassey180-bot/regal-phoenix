@@ -43,6 +43,7 @@ export async function POST(
     const message = await generateOutreachDraft(ctx, campaignId, {
       campaignLeadId: parsed.campaignLeadId,
       emailAccountId: parsed.emailAccountId,
+      writingProfileId: parsed.writingProfileId,
       instructions: parsed.instructions,
     });
     return NextResponse.json({ message }, { status: 201 });

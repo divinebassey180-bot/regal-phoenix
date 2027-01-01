@@ -28,6 +28,7 @@ import type {
   ApplicationRecord,
   ApplicationStatus,
   Project,
+  WritingProfileRecord,
 } from "@/types/platform";
 
 const PROGRAMME_TYPES: ApplicationProgrammeType[] = [
@@ -59,6 +60,7 @@ export function GrantsClient({
   organisationName,
   initialApplications,
   projects,
+  writingProfiles = [],
   canManage,
   canApprove,
 }: {
@@ -66,6 +68,7 @@ export function GrantsClient({
   organisationName: string;
   initialApplications: ApplicationRecord[];
   projects: Project[];
+  writingProfiles?: WritingProfileRecord[];
   canManage: boolean;
   canApprove: boolean;
 }) {
@@ -110,6 +113,8 @@ export function GrantsClient({
 
   // Answer generation & editing
   const [writingInstructions, setWritingInstructions] = useState("");
+  const [selectedWritingProfileId, setSelectedWritingProfileId] =
+    useState<string>("");
   const [generatingAll, setGeneratingAll] = useState(false);
   const [editingAnswerId, setEditingAnswerId] = useState<string | null>(null);
   const [editAnswerText, setEditAnswerText] = useState("");
@@ -284,7 +289,11 @@ export function GrantsClient({
     if (!detail) return;
     setGeneratingAll(true);
     await patchApplication(
-      { action: "generate_answers", writingInstructions },
+      {
+        action: "generate_answers",
+        writingInstructions,
+        writingProfileId: selectedWritingProfileId || null,
+      },
       "Drafted evidence-grounded answers and flagged any missing facts."
     );
     setGeneratingAll(false);
@@ -1032,12 +1041,31 @@ export function GrantsClient({
                 </div>
 
                 {canManage && (
-                  <input
-                    value={writingInstructions}
-                    onChange={(e) => setWritingInstructions(e.target.value)}
-                    placeholder="Optional writing style instruction (e.g. Concise, plain English, direct clinical metrics only)..."
-                    className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)] placeholder:text-[var(--muted-ivory)]/40"
-                  />
+                  <div className="grid gap-2 md:grid-cols-2">
+                    <select
+                      aria-label="Writing Style Profile"
+                      value={selectedWritingProfileId}
+                      onChange={(e) =>
+                        setSelectedWritingProfileId(e.target.value)
+                      }
+                      className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)]"
+                    >
+                      <option value="">
+                        Writing Style: Auto-resolve (Priority Chain)
+                      </option>
+                      {writingProfiles.map((wp) => (
+                        <option key={wp.id} value={wp.id}>
+                          Override: {wp.name} ({wp.scope_type})
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      value={writingInstructions}
+                      onChange={(e) => setWritingInstructions(e.target.value)}
+                      placeholder="Optional task-level instruction (highest priority)..."
+                      className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[var(--ivory)] placeholder:text-[var(--muted-ivory)]/40"
+                    />
+                  </div>
                 )}
 
                 {addQOpen && canManage && (
@@ -1159,6 +1187,14 @@ export function GrantsClient({
                                 <span className="border border-[var(--charcoal)] px-1.5 py-0.5 text-[var(--champagne)]">
                                   {ans.status}
                                 </span>
+                                {ans.writing_profile_id && (
+                                  <span className="border border-[var(--antique-gold)]/50 px-1.5 py-0.5 text-[var(--antique-gold)]">
+                                    Style:{" "}
+                                    {writingProfiles.find(
+                                      (wp) => wp.id === ans.writing_profile_id
+                                    )?.name ?? "Profile"}
+                                  </span>
+                                )}
                                 <span
                                   className={`border px-1.5 py-0.5 ${
                                     ans.evidence_sufficiency === "sufficient"
@@ -1291,6 +1327,9 @@ export function GrantsClient({
                                             {
                                               action: "regenerate",
                                               writingInstructions,
+                                              writingProfileId:
+                                                selectedWritingProfileId ||
+                                                null,
                                             },
                                             "Regenerated answer from project evidence."
                                           )

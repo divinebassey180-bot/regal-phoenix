@@ -1028,3 +1028,169 @@ export interface ApplicationHistoryRecord {
   created_at: string;
 }
 
+export type WritingProfileScopeType =
+  | "personal"
+  | "organisation"
+  | "project"
+  | "campaign"
+  | "correspondence_type";
+
+export type CorrespondenceType =
+  | "email"
+  | "follow_up"
+  | "partnership_proposal"
+  | "grant_application"
+  | "accelerator_application"
+  | "customer_correspondence"
+  | "positive_response"
+  | "negative_response"
+  | "objection_handling"
+  | "letter"
+  | "report"
+  | "internal";
+
+export type WritingSampleType =
+  | "approved_email"
+  | "proposal"
+  | "grant_answer"
+  | "letter"
+  | "report"
+  | "general";
+
+export type WritingRuleCategory =
+  | "prefer"
+  | "avoid"
+  | "formatting"
+  | "terminology"
+  | "greeting"
+  | "closing";
+
+export interface WritingProfileRecord {
+  id: string;
+  organisation_id: string;
+  owner_user_id: string | null;
+  scope_type: WritingProfileScopeType;
+  scope_entity_id: string | null;
+  correspondence_type: CorrespondenceType | null;
+  name: string;
+  description: string;
+  plain_text_instructions: string;
+  is_active: boolean;
+  current_version: number;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WritingProfileDocumentRecord {
+  id: string;
+  organisation_id: string;
+  writing_profile_id: string;
+  file_name: string;
+  mime_type: string;
+  file_format: "pdf" | "docx" | "markdown" | "text";
+  storage_bucket: string;
+  storage_path: string;
+  byte_size: number;
+  sha256: string;
+  extracted_text: string;
+  extraction_status: "pending" | "completed" | "failed";
+  extraction_error: string | null;
+  uploaded_by: string | null;
+  created_at: string;
+}
+
+export interface WritingProfileSampleRecord {
+  id: string;
+  organisation_id: string;
+  writing_profile_id: string;
+  source_document_id: string | null;
+  title: string;
+  sample_text: string;
+  sample_type: WritingSampleType;
+  word_count: number;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface WritingProfileRuleRecord {
+  id: string;
+  organisation_id: string;
+  writing_profile_id: string;
+  rule_category: WritingRuleCategory;
+  rule_text: string;
+  is_enabled: boolean;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface WritingProfileAnalysisRecord {
+  id: string;
+  organisation_id: string;
+  writing_profile_id: string;
+  version_number: number;
+  vocabulary: string[];
+  sentence_length: string;
+  sentence_complexity: string;
+  formality: string;
+  tone: string;
+  directness: string;
+  paragraph_structure: string;
+  terminology: string[];
+  greetings: string[];
+  closings: string[];
+  examples_usage: string;
+  case_scenarios: string;
+  spelling_conventions: string;
+  preferred_formatting: string[];
+  expressions_to_avoid: string[];
+  summary: string;
+  raw_analysis: Record<string, unknown>;
+  is_manually_edited: boolean;
+  model: string | null;
+  analyzed_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WritingProfileAssignmentRecord {
+  id: string;
+  organisation_id: string;
+  writing_profile_id: string;
+  scope_type: WritingProfileScopeType;
+  target_project_id: string | null;
+  target_campaign_id: string | null;
+  target_user_id: string | null;
+  correspondence_type: string | null;
+  is_default: boolean;
+  assigned_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WritingProfileVersionRecord {
+  id: string;
+  organisation_id: string;
+  writing_profile_id: string;
+  version_number: number;
+  snapshot: Record<string, unknown>;
+  change_summary: string;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface ResolvedWritingStyle {
+  tier:
+    | "manual_override"
+    | "task_instructions"
+    | "correspondence_type"
+    | "campaign"
+    | "project"
+    | "organisation"
+    | "personal"
+    | "general_guidelines";
+  profile: WritingProfileRecord | null;
+  analysis: WritingProfileAnalysisRecord | null;
+  rules: WritingProfileRuleRecord[];
+  promptInstructionBlock: string;
+}

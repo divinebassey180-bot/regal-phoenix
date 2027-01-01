@@ -22,6 +22,7 @@ export const generateDraftSchema = z.object({
   action: z.literal("generate_draft"),
   campaignLeadId: z.string().uuid(),
   emailAccountId: z.string().uuid().nullable().optional(),
+  writingProfileId: z.string().uuid().nullable().optional(),
   instructions: z.string().trim().max(2000).optional().default(""),
 });
 

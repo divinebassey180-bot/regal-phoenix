@@ -76,6 +76,7 @@ export const updateApplicationSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("generate_answers"),
     questionIds: z.array(z.string().uuid()).optional(),
+    writingProfileId: z.string().uuid().nullable().optional(),
     writingInstructions: z.string().trim().max(2000).optional().default(""),
   }),
   z.object({
@@ -94,6 +95,7 @@ export const answerActionSchema = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("regenerate"),
+    writingProfileId: z.string().uuid().nullable().optional(),
     writingInstructions: z.string().trim().max(2000).optional().default(""),
   }),
   z.object({

@@ -33,6 +33,7 @@ import type {
   OutreachStageRecord,
   PlaybookRecord,
   Project,
+  WritingProfileRecord,
 } from "@/types/platform";
 
 interface CampaignDetailState {
@@ -53,6 +54,7 @@ export function CampaignsClient({
   projects,
   playbooks,
   leads,
+  writingProfiles = [],
   googleOAuth,
   larkStatus,
   canManage,
@@ -69,6 +71,7 @@ export function CampaignsClient({
   projects: Project[];
   playbooks: PlaybookRecord[];
   leads: LeadRecord[];
+  writingProfiles?: WritingProfileRecord[];
   googleOAuth: GoogleOAuthConfigSummary;
   larkStatus: LarkAdapterStatus;
   canManage: boolean;
@@ -105,6 +108,8 @@ export function CampaignsClient({
   const [selectedLeadIds, setSelectedLeadIds] = useState<string[]>([]);
   const [assigning, setAssigning] = useState(false);
   const [draftInstructions, setDraftInstructions] = useState("");
+  const [selectedWritingProfileId, setSelectedWritingProfileId] =
+    useState<string>("");
   const [draftingLeadId, setDraftingLeadId] = useState<string | null>(null);
 
   // Message editing & confirmation state
@@ -236,6 +241,7 @@ export function CampaignsClient({
             campaignLeadId,
             emailAccountId: selectedAccountId || null,
             instructions: draftInstructions,
+            writingProfileId: selectedWritingProfileId || null,
           }),
         }
       );
@@ -690,13 +696,32 @@ export function CampaignsClient({
                 </div>
 
                 {canManage && (
-                  <input
-                    type="text"
-                    value={draftInstructions}
-                    onChange={(e) => setDraftInstructions(e.target.value)}
-                    placeholder="Optional AI drafting instruction (e.g. Focus on MedixDeck clinical pilot value)..."
-                    className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-xs text-[var(--ivory)] placeholder:text-[var(--muted-ivory)]/40"
-                  />
+                  <div className="grid gap-2 md:grid-cols-2">
+                    <select
+                      aria-label="Writing Style Profile"
+                      value={selectedWritingProfileId}
+                      onChange={(e) =>
+                        setSelectedWritingProfileId(e.target.value)
+                      }
+                      className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-xs text-[var(--ivory)]"
+                    >
+                      <option value="">
+                        Writing Style: Auto-resolve (Priority Chain)
+                      </option>
+                      {writingProfiles.map((wp) => (
+                        <option key={wp.id} value={wp.id}>
+                          Override: {wp.name} ({wp.scope_type})
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      value={draftInstructions}
+                      onChange={(e) => setDraftInstructions(e.target.value)}
+                      placeholder="Optional task-level instruction (highest priority)..."
+                      className="w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-xs text-[var(--ivory)] placeholder:text-[var(--muted-ivory)]/40"
+                    />
+                  </div>
                 )}
 
                 {detail.campaignLeads.length === 0 ? (
@@ -770,6 +795,14 @@ export function CampaignsClient({
                               <span className="border border-[var(--charcoal)] px-1.5 py-0.5 text-[10px] text-[var(--champagne)] uppercase">
                                 {msg.status}
                               </span>
+                              {msg.writing_profile_id && (
+                                <span className="ml-2 border border-[var(--antique-gold)]/50 px-1.5 py-0.5 text-[10px] text-[var(--antique-gold)] uppercase">
+                                  Style:{" "}
+                                  {writingProfiles.find(
+                                    (wp) => wp.id === msg.writing_profile_id
+                                  )?.name ?? "Profile"}
+                                </span>
+                              )}
                               <span className="ml-2 text-[var(--muted-ivory)]/75">
                                 {isInbound
                                   ? `From: ${msg.sender_email ?? "Unknown"}`

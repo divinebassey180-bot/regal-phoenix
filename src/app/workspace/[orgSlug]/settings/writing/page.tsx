@@ -1,5 +1,9 @@
 import { requireWorkspacePage } from "@/server/auth/context";
-import { ModuleStageNotice } from "@/components/workspace/ModuleStageNotice";
+import { hasPermission } from "@/server/security/rbac";
+import { listOrganisationProjects } from "@/server/tenancy/service";
+import { listCampaigns } from "@/server/campaigns/service";
+import { listWritingProfiles } from "@/server/writing/service";
+import { WritingPreferencesClient } from "@/components/workspace/WritingPreferencesClient";
 
 export const dynamic = "force-dynamic";
 
@@ -11,19 +15,27 @@ export default async function WritingSettingsPage({
   const { orgSlug } = await params;
   const ctx = await requireWorkspacePage(orgSlug);
 
+  const [profiles, projects, campaigns] = await Promise.all([
+    listWritingProfiles(ctx),
+    listOrganisationProjects(ctx),
+    listCampaigns(ctx),
+  ]);
+
+  const canManageOrgWriting = hasPermission(
+    ctx.role.key,
+    ctx.role.permissions,
+    "writing.manage"
+  );
+
   return (
-    <ModuleStageNotice
+    <WritingPreferencesClient
       orgSlug={orgSlug}
       organisationName={ctx.organisation.name}
-      phase="Phase 8"
-      title="Writing Style & Communication Intelligence"
-      description="Sample-driven linguistic analysis, editable writing profiles across personal/org/project/campaign scopes, and manual override resolution."
-      plannedCapabilities={[
-        "PDF, DOCX & text writing sample analysis pipeline",
-        "Editable tone, vocabulary, greeting & formatting rules",
-        "6-tier priority resolution (Task → Campaign → Project → Org → Personal)",
-        "Profile versioning, comparison & factual-integrity guardrails",
-      ]}
+      initialProfiles={profiles}
+      projects={projects}
+      campaigns={campaigns}
+      canManageOrgWriting={canManageOrgWriting}
+      currentUserId={ctx.user.id}
     />
   );
 }

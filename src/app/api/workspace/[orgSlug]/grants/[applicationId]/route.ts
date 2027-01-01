@@ -146,6 +146,7 @@ export async function PATCH(
     if (parsed.action === "generate_answers") {
       const answers = await generateApplicationAnswers(ctx, applicationId, {
         questionIds: parsed.questionIds,
+        writingProfileId: parsed.writingProfileId,
         writingInstructions: parsed.writingInstructions,
       });
       return NextResponse.json({ answers });

@@ -14,6 +14,7 @@ import {
   resolveRequestOrigin,
 } from "@/server/email/google-oauth";
 import { getLarkAdapter } from "@/server/integrations/lark";
+import { listWritingProfiles } from "@/server/writing/service";
 import { CampaignsClient } from "@/components/workspace/CampaignsClient";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +41,7 @@ export default async function CampaignsModulePage({
     projects,
     playbooks,
     leads,
+    writingProfiles,
     googleOAuth,
     larkStatus,
   ] = await Promise.all([
@@ -49,6 +51,7 @@ export default async function CampaignsModulePage({
     listOrganisationProjects(ctx),
     listPlaybooksWithStages(ctx),
     listLeads(ctx),
+    listWritingProfiles(ctx),
     getGoogleOAuthConfigSummary({
       supabase: ctx.supabase,
       organisationId: ctx.organisation.id,
@@ -83,6 +86,7 @@ export default async function CampaignsModulePage({
       projects={projects}
       playbooks={playbooks.map((p) => p.playbook)}
       leads={leads}
+      writingProfiles={writingProfiles.filter((p) => p.is_active)}
       googleOAuth={googleOAuth}
       larkStatus={larkStatus}
       canManage={canManage}

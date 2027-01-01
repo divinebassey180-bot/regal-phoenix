@@ -55,6 +55,7 @@ export async function PATCH(
     }
     const answers = await generateApplicationAnswers(ctx, applicationId, {
       questionIds: [ans.question_id],
+      writingProfileId: parsed.writingProfileId,
       writingInstructions: parsed.writingInstructions,
     });
     return NextResponse.json({ answer: answers[0] ?? null });
