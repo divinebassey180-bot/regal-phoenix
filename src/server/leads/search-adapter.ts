@@ -213,15 +213,186 @@ export async function enrichWebsiteContactDetails(
   return hits;
 }
 
+export function condenseSearchQuery(raw: string): string {
+  const cleaned = raw
+    .replace(/https?:\/\/\S+/gi, " ")
+    .replace(/[^\p{L}\p{N}\s-]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (cleaned.length <= 120) return cleaned;
+  const words = cleaned.split(" ").filter((w) => w.length > 2);
+  return words.slice(0, 14).join(" ");
+}
+
+function unwrapDuckDuckGoHref(rawHref: string): string | null {
+  try {
+    const decoded = rawHref.replace(/&amp;/g, "&");
+    if (decoded.startsWith("//")) {
+      const full = new URL(`https:${decoded}`);
+      const uddg = full.searchParams.get("uddg");
+      return uddg ? decodeURIComponent(uddg) : null;
+    }
+    if (decoded.startsWith("/l/?")) {
+      const full = new URL(`https://html.duckduckgo.com${decoded}`);
+      const uddg = full.searchParams.get("uddg");
+      return uddg ? decodeURIComponent(uddg) : null;
+    }
+    if (decoded.startsWith("http://") || decoded.startsWith("https://")) {
+      return decoded;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export class PublicWebSearchAdapter implements SearchProviderAdapter {
+  readonly providerName = "public_web_search";
+
+  async search(query: string, maxResults: number): Promise<ExternalSearchHit[]> {
+    const condensed = condenseSearchQuery(query);
+    const limit = Math.min(Math.max(maxResults, 1), 10);
+    const candidateLinks: Array<{ url: string; title: string; snippet: string }> = [];
+
+    // 1. DuckDuckGo HTML search (zero API key required)
+    try {
+      const res = await fetch(
+        `https://html.duckduckgo.com/html/?q=${encodeURIComponent(condensed)}`,
+        {
+          headers: {
+            "User-Agent":
+              "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+            Accept: "text/html,application/xhtml+xml",
+          },
+          signal: AbortSignal.timeout(15_000),
+        }
+      );
+
+      if (res.ok) {
+        const html = await res.text();
+        const anchorRegex =
+          /class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+        const snippetRegex =
+          /class="result__snippet"[^>]*>([\s\S]*?)<\/(?:a|div|span)>/gi;
+        const snippets = Array.from(html.matchAll(snippetRegex)).map((m) =>
+          stripHtmlToText(m[1] ?? "")
+        );
+
+        let idx = 0;
+        for (const match of html.matchAll(anchorRegex)) {
+          const resolvedUrl = unwrapDuckDuckGoHref(match[1] ?? "");
+          const title = stripHtmlToText(match[2] ?? "");
+          const snippet = snippets[idx] ?? "";
+          idx += 1;
+          if (!resolvedUrl) continue;
+          try {
+            const parsed = assertSafeExternalUrl(resolvedUrl);
+            if (!parsed.hostname.includes("duckduckgo.com")) {
+              candidateLinks.push({ url: parsed.toString(), title, snippet });
+            }
+          } catch {
+            // Skip unsafe URLs
+          }
+          if (candidateLinks.length >= limit) break;
+        }
+      }
+    } catch {
+      // Fall through to Wikipedia search
+    }
+
+    // 2. Wikipedia Search API fallback if DuckDuckGo yielded insufficient links
+    if (candidateLinks.length < Math.min(3, limit)) {
+      try {
+        const wikiRes = await fetch(
+          `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
+            condensed
+          )}&format=json&srlimit=${limit}`,
+          {
+            headers: {
+              "User-Agent": "LeadHuntrXResearchBot/1.0 (+https://leadhuntrx.app)",
+            },
+            signal: AbortSignal.timeout(12_000),
+          }
+        );
+
+        if (wikiRes.ok) {
+          const data = (await wikiRes.json()) as {
+            query?: {
+              search?: Array<{ pageid?: number; title?: string; snippet?: string }>;
+            };
+          };
+          for (const item of data.query?.search ?? []) {
+            if (!item.title) continue;
+            const wikiUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(
+              item.title.replace(/ /g, "_")
+            )}`;
+            if (!candidateLinks.some((c) => c.url === wikiUrl)) {
+              candidateLinks.push({
+                url: wikiUrl,
+                title: item.title,
+                snippet: stripHtmlToText(item.snippet ?? ""),
+              });
+            }
+            if (candidateLinks.length >= limit) break;
+          }
+        }
+      } catch {
+        // Ignore secondary source failures
+      }
+    }
+
+    if (candidateLinks.length === 0) {
+      return [];
+    }
+
+    // 3. Fetch safe public pages to verify titles, content, and genuine public emails
+    const uniqueCandidates = Array.from(
+      new Map(candidateLinks.map((c) => [c.url, c])).values()
+    ).slice(0, limit);
+
+    const fetched = await Promise.allSettled(
+      uniqueCandidates.map(async (item) => {
+        try {
+          const direct = await fetchDirectWebsiteHit(item.url);
+          return {
+            ...direct,
+            title: direct.title || item.title,
+            snippet: direct.snippet || item.snippet,
+            provider: this.providerName,
+          } satisfies ExternalSearchHit;
+        } catch {
+          return {
+            url: item.url,
+            title: item.title,
+            snippet: item.snippet,
+            discoveredEmails: extractPublicEmailsFromText(item.snippet),
+            provider: this.providerName,
+          } satisfies ExternalSearchHit;
+        }
+      })
+    );
+
+    const hits: ExternalSearchHit[] = [];
+    for (const r of fetched) {
+      if (r.status === "fulfilled") {
+        hits.push(r.value);
+      }
+    }
+    return hits.slice(0, maxResults);
+  }
+}
+
 export class GeminiGoogleSearchAdapter implements SearchProviderAdapter {
   readonly providerName = "gemini_google_search";
   constructor(private readonly apiKey: string) {}
 
   async search(query: string, maxResults: number): Promise<ExternalSearchHit[]> {
     const { GoogleGenAI } = await import("@google/genai");
-    const { getModelFallbackChain, isModelFallbackEligibleError } = await import(
-      "@/server/gemini/client"
-    );
+    const {
+      getModelFallbackChain,
+      isModelFallbackEligibleError,
+      markModelQuotaExhausted,
+    } = await import("@/server/gemini/client");
 
     const ai = new GoogleGenAI({ apiKey: this.apiKey });
     const models = getModelFallbackChain("gemini-helium");
@@ -258,14 +429,23 @@ export class GeminiGoogleSearchAdapter implements SearchProviderAdapter {
         break;
       } catch (err) {
         lastError = err;
-        if (idx < models.length - 1 && isModelFallbackEligibleError(err)) {
-          continue;
+        if (isModelFallbackEligibleError(err)) {
+          markModelQuotaExhausted(model);
+          if (idx < models.length - 1) {
+            continue;
+          }
+          // All Gemini Google Search grounding models are rate-limited / quota-exhausted:
+          // seamlessly fall back to public external web search without failing the task.
+          return new PublicWebSearchAdapter().search(query, maxResults);
         }
         throw err;
       }
     }
 
     if (lastError && groundedChunks.length === 0 && !responseText) {
+      if (isModelFallbackEligibleError(lastError)) {
+        return new PublicWebSearchAdapter().search(query, maxResults);
+      }
       throw lastError instanceof Error
         ? lastError
         : new Error("Gemini Google Search grounding failed.");

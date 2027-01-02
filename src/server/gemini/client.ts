@@ -16,8 +16,25 @@ export function selectGeminiModel(tier: GeminiModelTier): string {
   }
 }
 
+const MODEL_QUOTA_COOLDOWN_MS = 5 * 60_000;
+const modelCooldownUntil = new Map<string, number>();
+
+export function markModelQuotaExhausted(model: string): void {
+  modelCooldownUntil.set(model, Date.now() + MODEL_QUOTA_COOLDOWN_MS);
+}
+
+export function isModelInQuotaCooldown(model: string): boolean {
+  const until = modelCooldownUntil.get(model);
+  if (!until) return false;
+  if (Date.now() >= until) {
+    modelCooldownUntil.delete(model);
+    return false;
+  }
+  return true;
+}
+
 export function getModelFallbackChain(primaryModel: string): string[] {
-  return Array.from(
+  const ordered = Array.from(
     new Set([
       primaryModel,
       "gemini-4-helium",
@@ -26,6 +43,8 @@ export function getModelFallbackChain(primaryModel: string): string[] {
       "gemini-3.5-flash-lite",
     ])
   );
+  const available = ordered.filter((m) => !isModelInQuotaCooldown(m));
+  return available.length > 0 ? available : ordered;
 }
 
 export function isModelFallbackEligibleError(err: unknown): boolean {

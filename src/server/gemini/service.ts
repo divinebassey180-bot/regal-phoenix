@@ -6,6 +6,7 @@ import {
   getGeminiClient,
   getModelFallbackChain,
   isModelFallbackEligibleError,
+  markModelQuotaExhausted,
   recordAiUsage,
 } from "@/server/gemini/client";
 
@@ -297,6 +298,7 @@ export async function generateGeminiText(params: {
           mIdx < candidateModels.length - 1 &&
           isModelFallbackEligibleError(err)
         ) {
+          markModelQuotaExhausted(model);
           switchedModel = true;
           break;
         }
@@ -436,6 +438,7 @@ export async function generateStructuredJson<T>(params: {
         mIdx < candidateModels.length - 1 &&
         isModelFallbackEligibleError(err)
       ) {
+        markModelQuotaExhausted(model);
         continue;
       }
       break;
@@ -573,6 +576,7 @@ export async function generateGeminiVisionStructuredJson<T>(params: {
         mIdx < candidateModels.length - 1 &&
         isModelFallbackEligibleError(err)
       ) {
+        markModelQuotaExhausted(model);
         continue;
       }
       break;
