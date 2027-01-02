@@ -87,9 +87,9 @@ function LoginForm() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-md border border-[#B08D57]/25 bg-[#242426]/35 p-6 sm:p-10">
-      <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center border border-[#B08D57]/40 bg-[#B08D57]/10 text-[#B08D57]">
+    <div className="mx-auto w-full max-w-md rounded-2xl border border-[#B08D57]/25 bg-[#242426]/40 p-6 shadow-2xl backdrop-blur-md sm:p-10">
+      <div className="flex items-center gap-3.5">
+        <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#B08D57]/40 bg-[#B08D57]/15 text-[#B08D57]">
           <Lock className="h-4 w-4" />
         </span>
         <div>
@@ -107,7 +107,7 @@ function LoginForm() {
         Gen-GPT.
       </p>
 
-      <div className="mt-6 grid grid-cols-2 border border-[#242426] bg-[#0B0B0C] p-1">
+      <div className="mt-6 grid grid-cols-2 rounded-full border border-[#242426] bg-[#0B0B0C] p-1">
         <button
           type="button"
           onClick={() => {
@@ -115,7 +115,7 @@ function LoginForm() {
             setError(null);
             setNotice(null);
           }}
-          className={`min-h-[44px] py-2 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
+          className={`min-h-[44px] rounded-full py-2 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
             mode === "signin"
               ? "bg-[#B08D57] text-[#0B0B0C]"
               : "text-[#D8D1C4] hover:text-[#F3EFE6]"
@@ -130,7 +130,7 @@ function LoginForm() {
             setError(null);
             setNotice(null);
           }}
-          className={`min-h-[44px] py-2 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
+          className={`min-h-[44px] rounded-full py-2 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
             mode === "signup"
               ? "bg-[#B08D57] text-[#0B0B0C]"
               : "text-[#D8D1C4] hover:text-[#F3EFE6]"
@@ -143,7 +143,7 @@ function LoginForm() {
       {error && (
         <div
           role="alert"
-          className="mt-5 border border-red-500/40 bg-red-950/40 px-4 py-3 text-xs text-red-200"
+          className="mt-5 rounded-xl border border-red-500/40 bg-red-950/40 px-4 py-3 text-xs text-red-200"
         >
           {error}
         </div>
@@ -152,7 +152,7 @@ function LoginForm() {
       {notice && (
         <div
           role="status"
-          className="mt-5 border border-[#B08D57]/40 bg-[#B08D57]/10 px-4 py-3 text-xs text-[#E6D5B8]"
+          className="mt-5 rounded-xl border border-[#B08D57]/40 bg-[#B08D57]/10 px-4 py-3 text-xs text-[#E6D5B8]"
         >
           {notice}
         </div>
@@ -174,7 +174,7 @@ function LoginForm() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Divine Bassey"
-              className="mt-2 min-h-[44px] w-full border border-[#242426] bg-[#0B0B0C] px-4 py-3 text-base text-[#F3EFE6] outline-none transition-colors focus:border-[#B08D57] sm:text-sm"
+              className="mt-2 min-h-[44px] w-full rounded-xl border border-[#242426] bg-[#0B0B0C] px-4 py-3 text-base text-[#F3EFE6] outline-none transition-colors focus:border-[#B08D57] sm:text-sm"
             />
           </div>
         )}
@@ -194,7 +194,7 @@ function LoginForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="operator@organisation.com"
-            className="mt-2 min-h-[44px] w-full border border-[#242426] bg-[#0B0B0C] px-4 py-3 text-base text-[#F3EFE6] outline-none transition-colors focus:border-[#B08D57] sm:text-sm"
+            className="mt-2 min-h-[44px] w-full rounded-xl border border-[#242426] bg-[#0B0B0C] px-4 py-3 text-base text-[#F3EFE6] outline-none transition-colors focus:border-[#B08D57] sm:text-sm"
           />
         </div>
 
@@ -216,14 +216,14 @@ function LoginForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••••••"
-            className="mt-2 min-h-[44px] w-full border border-[#242426] bg-[#0B0B0C] px-4 py-3 text-base text-[#F3EFE6] outline-none transition-colors focus:border-[#B08D57] sm:text-sm"
+            className="mt-2 min-h-[44px] w-full rounded-xl border border-[#242426] bg-[#0B0B0C] px-4 py-3 text-base text-[#F3EFE6] outline-none transition-colors focus:border-[#B08D57] sm:text-sm"
           />
         </div>
 
         <button
           type="submit"
           disabled={loading}
-          className="min-h-[48px] w-full border border-[#B08D57] bg-[#B08D57] px-5 py-3 text-xs font-semibold tracking-[0.18em] text-[#0B0B0C] uppercase transition-colors hover:bg-[#92713D] disabled:opacity-50"
+          className="min-h-[48px] w-full rounded-full border border-[#B08D57] bg-[#B08D57] px-5 py-3 text-xs font-semibold tracking-[0.16em] text-[#0B0B0C] uppercase transition-colors hover:bg-[#92713D] hover:text-[#F3EFE6] disabled:opacity-50"
         >
           {loading
             ? "Authenticating..."

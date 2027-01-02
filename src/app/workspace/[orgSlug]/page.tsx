@@ -49,20 +49,20 @@ export default async function WorkspaceOverviewPage({
         <div className="flex flex-wrap gap-3">
           <Link
             href={`/workspace/${orgSlug}/autonomous`}
-            className="inline-flex min-h-[44px] items-center gap-2 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2 text-xs font-semibold tracking-[0.12em] text-[var(--obsidian)] uppercase transition-colors hover:bg-[var(--deep-antique-gold)]"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-5 py-2 text-xs font-semibold tracking-[0.1em] text-[var(--obsidian)] uppercase transition-colors hover:bg-[var(--deep-antique-gold)] hover:text-[var(--ivory)]"
           >
             Autonomous Ops
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
           <Link
             href={`/workspace/${orgSlug}/projects`}
-            className="inline-flex min-h-[44px] items-center gap-2 border border-[var(--charcoal)] bg-[var(--charcoal)]/40 px-4 py-2 text-xs tracking-[0.12em] text-[var(--champagne)] uppercase transition-colors hover:border-[var(--antique-gold)]/50"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--charcoal)] bg-[var(--charcoal)]/45 px-5 py-2 text-xs tracking-[0.1em] text-[var(--champagne)] uppercase transition-colors hover:border-[var(--antique-gold)]/50"
           >
             Manage Projects
           </Link>
           <Link
             href={`/workspace/${orgSlug}/settings/appearance`}
-            className="inline-flex min-h-[44px] items-center gap-2 border border-[var(--charcoal)] bg-[var(--charcoal)]/40 px-4 py-2 text-xs tracking-[0.12em] text-[var(--champagne)] uppercase transition-colors hover:border-[var(--antique-gold)]/50"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--charcoal)] bg-[var(--charcoal)]/45 px-5 py-2 text-xs tracking-[0.1em] text-[var(--champagne)] uppercase transition-colors hover:border-[var(--antique-gold)]/50"
           >
             Theme Settings
           </Link>
@@ -71,12 +71,14 @@ export default async function WorkspaceOverviewPage({
 
       {/* KPI Strip */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-5">
+        <div className="rounded-2xl border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] tracking-[0.14em] text-[var(--muted-ivory)]/75 uppercase">
               Active Projects
             </span>
-            <FolderKanban className="h-4 w-4 text-[var(--antique-gold)]" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--antique-gold)]/30 bg-[var(--antique-gold)]/10 text-[var(--antique-gold)]">
+              <FolderKanban className="h-4 w-4" />
+            </span>
           </div>
           <p className="mt-3 font-display text-2xl font-semibold text-[var(--ivory)]">
             {activeProjects}
@@ -86,12 +88,14 @@ export default async function WorkspaceOverviewPage({
           </p>
         </div>
 
-        <div className="border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-5">
+        <div className="rounded-2xl border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] tracking-[0.14em] text-[var(--muted-ivory)]/75 uppercase">
               Team Members
             </span>
-            <Users className="h-4 w-4 text-[var(--antique-gold)]" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--antique-gold)]/30 bg-[var(--antique-gold)]/10 text-[var(--antique-gold)]">
+              <Users className="h-4 w-4" />
+            </span>
           </div>
           <p className="mt-3 font-display text-2xl font-semibold text-[var(--ivory)]">
             {overview.membersCount}
@@ -101,19 +105,21 @@ export default async function WorkspaceOverviewPage({
           </p>
         </div>
 
-        <div className="border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-5">
+        <div className="rounded-2xl border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] tracking-[0.14em] text-[var(--muted-ivory)]/75 uppercase">
               Monthly AI Quota
             </span>
-            <Cpu className="h-4 w-4 text-[var(--antique-gold)]" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--antique-gold)]/30 bg-[var(--antique-gold)]/10 text-[var(--antique-gold)]">
+              <Cpu className="h-4 w-4" />
+            </span>
           </div>
           <p className="mt-3 font-display text-2xl font-semibold text-[var(--ivory)]">
             {overview.monthlyUsage.totalTokens.toLocaleString()}
           </p>
-          <div className="mt-2 h-1.5 w-full bg-[var(--charcoal)]">
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--charcoal)]">
             <div
-              className="h-full bg-[var(--antique-gold)]"
+              className="h-full rounded-full bg-[var(--antique-gold)]"
               style={{ width: `${usagePct}%` }}
             />
           </div>
@@ -125,12 +131,14 @@ export default async function WorkspaceOverviewPage({
           </p>
         </div>
 
-        <div className="border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-5">
+        <div className="rounded-2xl border border-[var(--charcoal)] bg-[var(--charcoal)]/25 p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] tracking-[0.14em] text-[var(--muted-ivory)]/75 uppercase">
               Integrations
             </span>
-            <Plug className="h-4 w-4 text-[var(--antique-gold)]" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--antique-gold)]/30 bg-[var(--antique-gold)]/10 text-[var(--antique-gold)]">
+              <Plug className="h-4 w-4" />
+            </span>
           </div>
           <p className="mt-3 font-display text-2xl font-semibold text-[var(--ivory)]">
             {
@@ -147,7 +155,7 @@ export default async function WorkspaceOverviewPage({
 
       {/* Projects & Recent Activity */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-6">
+        <section className="rounded-2xl border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-6">
           <div className="flex items-center justify-between border-b border-[var(--charcoal)] pb-3">
             <h2 className="text-xs font-medium tracking-[0.18em] text-[var(--antique-gold)] uppercase">
               Accessible Projects
@@ -180,10 +188,10 @@ export default async function WorkspaceOverviewPage({
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <span className="border border-[var(--charcoal)] bg-[var(--obsidian)] px-2 py-0.5 text-[10px] tracking-[0.1em] text-[var(--muted-ivory)] uppercase">
+                    <span className="rounded-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-2.5 py-0.5 text-[10px] tracking-[0.1em] text-[var(--muted-ivory)] uppercase">
                       {project.visibility}
                     </span>
-                    <span className="border border-[var(--antique-gold)]/40 bg-[var(--antique-gold)]/10 px-2 py-0.5 text-[10px] tracking-[0.1em] text-[var(--champagne)] uppercase">
+                    <span className="rounded-full border border-[var(--antique-gold)]/40 bg-[var(--antique-gold)]/10 px-2.5 py-0.5 text-[10px] tracking-[0.1em] text-[var(--champagne)] uppercase">
                       {project.status}
                     </span>
                   </div>
@@ -193,7 +201,7 @@ export default async function WorkspaceOverviewPage({
           )}
         </section>
 
-        <section className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-6">
+        <section className="rounded-2xl border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-6">
           <div className="flex items-center justify-between border-b border-[var(--charcoal)] pb-3">
             <h2 className="flex items-center gap-2 text-xs font-medium tracking-[0.18em] text-[var(--antique-gold)] uppercase">
               <Activity className="h-3.5 w-3.5" />

@@ -177,7 +177,7 @@ export function WorkspaceShell({
             <button
               type="button"
               onClick={() => setSwitcherOpen((p) => !p)}
-              className="flex min-h-[44px] w-full items-center justify-between border border-[var(--charcoal)] bg-[var(--charcoal)]/60 px-3 py-2.5 text-left transition-colors hover:border-[var(--antique-gold)]/60"
+              className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-[var(--charcoal)] bg-[var(--charcoal)]/60 px-3 py-2.5 text-left transition-colors hover:border-[var(--antique-gold)]/60"
               aria-expanded={switcherOpen}
               aria-label="Switch organisation"
             >
@@ -191,7 +191,7 @@ export function WorkspaceShell({
             </button>
 
             {switcherOpen && (
-              <div className="absolute left-0 right-0 z-50 mt-1 border border-[var(--antique-gold)]/35 bg-[var(--obsidian)] shadow-2xl">
+              <div className="absolute left-0 right-0 z-50 mt-1.5 overflow-hidden rounded-xl border border-[var(--antique-gold)]/35 bg-[var(--obsidian)] shadow-2xl">
                 <div className="max-h-64 overflow-y-auto py-1">
                   {organisations.map((item) => {
                     const isCurrent = item.organisation.id === organisation.id;
@@ -224,7 +224,7 @@ export function WorkspaceShell({
                       setDrawerOpen(false);
                       setCreateOrgOpen(true);
                     }}
-                    className="flex min-h-[44px] w-full items-center gap-2 px-3 py-2 text-xs font-medium text-[var(--antique-gold)] transition-colors hover:bg-[var(--charcoal)]"
+                    className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[var(--antique-gold)] transition-colors hover:bg-[var(--charcoal)]"
                   >
                     <Plus className="h-4 w-4" />
                     New Organisation
@@ -251,9 +251,9 @@ export function WorkspaceShell({
                   key={item.href}
                   href={item.href}
                   onClick={() => setDrawerOpen(false)}
-                  className={`flex min-h-[44px] items-center gap-3 px-3 py-2.5 text-xs tracking-[0.05em] transition-colors ${
+                  className={`flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2.5 text-xs tracking-[0.04em] transition-colors ${
                     active
-                      ? "border-l-2 border-[var(--antique-gold)] bg-[var(--charcoal)] font-medium text-[var(--champagne)]"
+                      ? "border border-[var(--antique-gold)]/35 bg-[var(--antique-gold)]/12 font-medium text-[var(--champagne)]"
                       : "text-[var(--muted-ivory)] hover:bg-[var(--charcoal)]/50 hover:text-[var(--ivory)]"
                   }`}
                 >
@@ -277,9 +277,9 @@ export function WorkspaceShell({
                   key={item.href}
                   href={item.href}
                   onClick={() => setDrawerOpen(false)}
-                  className={`flex min-h-[44px] items-center gap-3 px-3 py-2.5 text-xs tracking-[0.05em] transition-colors ${
+                  className={`flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2.5 text-xs tracking-[0.04em] transition-colors ${
                     active
-                      ? "border-l-2 border-[var(--antique-gold)] bg-[var(--charcoal)] font-medium text-[var(--champagne)]"
+                      ? "border border-[var(--antique-gold)]/35 bg-[var(--antique-gold)]/12 font-medium text-[var(--champagne)]"
                       : "text-[var(--muted-ivory)] hover:bg-[var(--charcoal)]/50 hover:text-[var(--ivory)]"
                   }`}
                 >
@@ -328,7 +328,7 @@ export function WorkspaceShell({
       {/* Sticky Safe-Area Mobile Header */}
       <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-[var(--antique-gold)]/20 bg-[var(--obsidian)]/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-md lg:hidden">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-[var(--antique-gold)]/50 bg-[var(--charcoal)]/60 font-display text-xs font-semibold text-[var(--champagne)]">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--antique-gold)]/50 bg-[var(--charcoal)]/60 font-display text-xs font-semibold text-[var(--champagne)]">
             LX
           </span>
           <div className="min-w-0">
@@ -343,7 +343,7 @@ export function WorkspaceShell({
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          className="flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--charcoal)] bg-[var(--charcoal)]/40 text-[var(--ivory)] hover:border-[var(--antique-gold)]"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--charcoal)] bg-[var(--charcoal)]/40 text-[var(--ivory)] hover:border-[var(--antique-gold)]"
           aria-label="Open workspace navigation"
           aria-expanded={drawerOpen}
         >
@@ -382,7 +382,7 @@ export function WorkspaceShell({
       {/* Android Bottom Quick-Nav Bar */}
       <nav
         aria-label="Mobile quick navigation"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--antique-gold)]/25 bg-[var(--obsidian)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--antique-gold)]/20 bg-[var(--obsidian)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
       >
         {mobileQuickNav.map((item) => {
           const Icon = item.icon;
@@ -393,19 +393,25 @@ export function WorkspaceShell({
             <Link
               key={item.href}
               href={item.href}
-              className={`flex min-h-[54px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] transition-colors ${
+              className={`flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] transition-colors ${
                 active
                   ? "text-[var(--champagne)]"
                   : "text-[var(--muted-ivory)]/75 hover:text-[var(--ivory)]"
               }`}
             >
-              <Icon
-                className={`h-4 w-4 ${
-                  active
-                    ? "text-[var(--antique-gold)]"
-                    : "text-[var(--muted-ivory)]/70"
+              <span
+                className={`flex items-center justify-center rounded-full px-3 py-1 transition-colors ${
+                  active ? "bg-[var(--antique-gold)]/18" : ""
                 }`}
-              />
+              >
+                <Icon
+                  className={`h-4 w-4 ${
+                    active
+                      ? "text-[var(--antique-gold)]"
+                      : "text-[var(--muted-ivory)]/70"
+                  }`}
+                />
+              </span>
               <span className="truncate font-medium">{item.label}</span>
             </Link>
           );
@@ -413,9 +419,11 @@ export function WorkspaceShell({
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          className="flex min-h-[54px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] text-[var(--muted-ivory)]/75 hover:text-[var(--ivory)]"
+          className="flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] text-[var(--muted-ivory)]/75 hover:text-[var(--ivory)]"
         >
-          <Menu className="h-4 w-4 text-[var(--antique-gold)]" />
+          <span className="flex items-center justify-center rounded-full px-3 py-1">
+            <Menu className="h-4 w-4 text-[var(--antique-gold)]" />
+          </span>
           <span className="truncate font-medium">All Tools</span>
         </button>
       </nav>
