@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getPublicPortfolioData } from "@/lib/queries/public";
 import { Navbar } from "@/components/public/Navbar";
 import { HeroSection } from "@/components/public/HeroSection";
@@ -10,6 +11,10 @@ import { ContactSection } from "@/components/public/ContactSection";
 import { Footer } from "@/components/public/Footer";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Archive Portfolio",
+};
 
 export default async function PortfolioArchivePage() {
   const { profile, categories, entries } = await getPublicPortfolioData();

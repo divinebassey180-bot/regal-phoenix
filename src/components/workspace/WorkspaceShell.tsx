@@ -75,9 +75,9 @@ export function WorkspaceShell({
 
   const mobileQuickNav = [
     { href: base, label: "Overview", icon: LayoutDashboard, exact: true },
+    { href: `${base}/autonomous`, label: "Autonomous", icon: Bot, exact: false },
     { href: `${base}/leads`, label: "Leads", icon: Target, exact: false },
     { href: `${base}/campaigns`, label: "Campaigns", icon: Mail, exact: false },
-    { href: `${base}/grants`, label: "Grants", icon: Award, exact: false },
   ];
 
   const settingsNav = [

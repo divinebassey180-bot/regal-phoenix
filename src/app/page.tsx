@@ -163,19 +163,19 @@ export default async function PlatformLandingPage() {
             reasoning, Gmail &amp; Google Sheets OAuth, and strict human
             approval gates.
           </p>
-          <div className="flex flex-wrap gap-3 pt-2">
+          <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap">
             <Link
               href={session ? "/workspace" : "/login"}
-              className="inline-flex min-h-[44px] items-center gap-2 border border-[#B08D57] bg-[#B08D57] px-5 py-2.5 text-xs font-semibold tracking-[0.14em] text-[#0B0B0C] uppercase transition hover:bg-[#92713D] hover:text-[#F3EFE6]"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 border border-[#B08D57] bg-[#B08D57] px-5 py-2.5 text-xs font-semibold tracking-[0.14em] text-[#0B0B0C] uppercase transition hover:bg-[#92713D] hover:text-[#F3EFE6] sm:w-auto"
             >
               {session ? "Enter Organisation Workspace" : "Sign In to Workspace"}
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href="/api/health"
-              className="inline-flex min-h-[44px] items-center gap-2 border border-[#242426] bg-[#242426]/50 px-5 py-2.5 text-xs tracking-[0.14em] text-[#D8D1C4] uppercase transition hover:border-[#B08D57]/60 hover:text-[#F3EFE6]"
+              href="/portfolio"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 border border-[#242426] bg-[#242426]/50 px-5 py-2.5 text-xs tracking-[0.14em] text-[#D8D1C4] uppercase transition hover:border-[#B08D57]/60 hover:text-[#F3EFE6] sm:w-auto"
             >
-              System Health Check
+              Explore Archive Portfolio
             </Link>
           </div>
         </section>
@@ -226,14 +226,19 @@ export default async function PlatformLandingPage() {
             </h2>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {CAPABILITIES.map((cap) => {
+            {CAPABILITIES.map((cap, idx) => {
               const Icon = cap.icon;
               return (
                 <div
                   key={cap.title}
-                  className="border border-[#242426] bg-[#0B0B0C] p-4 space-y-2.5"
+                  className="space-y-2.5 border border-[#242426] bg-[#0B0B0C] p-4 transition-colors hover:border-[#B08D57]/45"
                 >
-                  <Icon className="h-4 w-4 text-[#B08D57]" />
+                  <div className="flex items-center justify-between">
+                    <Icon className="h-4 w-4 text-[#B08D57]" />
+                    <span className="font-mono text-[10px] tracking-[0.14em] text-[#D8D1C4]/45">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                  </div>
                   <h3 className="text-xs font-semibold tracking-[0.08em] text-[#E6D5B8] uppercase">
                     {cap.title}
                   </h3>
