@@ -1259,11 +1259,14 @@ export interface AutonomyPolicyRecord {
   allow_autonomous_routine_reply: boolean;
   allow_autonomous_followup: boolean;
   max_emails_per_assignment: number;
+  max_emails_per_day: number;
+  max_followups_per_lead: number;
   min_compatibility_score: number;
   min_email_confidence: number;
   require_verified_email_source: boolean;
   require_human_approval_for: string[];
   blocked_domains: string[];
+  allowed_recipient_domains: string[];
   updated_by: string | null;
   created_at: string;
   updated_at: string;

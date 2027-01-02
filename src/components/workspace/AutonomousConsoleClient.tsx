@@ -6,9 +6,11 @@ import {
   AlertTriangle,
   Bot,
   CheckCircle2,
+  CheckSquare,
   ClipboardCopy,
   Clock,
   Download,
+  Edit3,
   ExternalLink,
   PauseCircle,
   Play,
@@ -29,12 +31,29 @@ import type {
   Project,
 } from "@/types/platform";
 
+export interface GovernanceSummaryData {
+  sentTodayInOrg: number;
+  maxEmailsPerDay: number;
+  remainingDailyQuota: number | null;
+  pendingApprovalsCount: number;
+  pendingByRisk: Record<string, number>;
+  recentAuditLogs: Array<{
+    id: string;
+    event_type: string;
+    resource_type: string | null;
+    resource_id: string | null;
+    details: Record<string, unknown>;
+    created_at: string;
+  }>;
+}
+
 interface AutonomousConsoleClientProps {
   orgSlug: string;
   orgName: string;
   initialAssignments: AutonomousAssignmentRecord[];
   initialApprovals: AutonomousApprovalQueueRecord[];
   initialPolicy: AutonomyPolicyRecord;
+  initialGovernance: GovernanceSummaryData;
   projects: Project[];
   playbooks: PlaybookRecord[];
   emailAccounts: EmailAccountRecord[];
@@ -60,12 +79,24 @@ const STATUS_BADGE_MAP: Record<string, string> = {
   skipped: "border-[var(--charcoal)] bg-[var(--charcoal)]/40 text-[var(--muted-ivory)]/60",
 };
 
+const APPROVAL_CATEGORY_LABELS: Array<{ key: string; label: string }> = [
+  { key: "financial_commitment", label: "Financial commitments" },
+  { key: "contract", label: "Contracts & agreements" },
+  { key: "legal_obligation", label: "Legal obligations" },
+  { key: "significant_negotiation", label: "Significant negotiations" },
+  { key: "sensitive_disclosure", label: "Sensitive info disclosure" },
+  { key: "unusual_request", label: "Unusual external requests" },
+  { key: "high_impact_decision", label: "High-impact decisions" },
+  { key: "uncertain_communication", label: "Uncertain communications" },
+];
+
 export function AutonomousConsoleClient({
   orgSlug,
   orgName,
   initialAssignments,
   initialApprovals,
   initialPolicy,
+  initialGovernance,
   projects,
   playbooks,
   emailAccounts,
@@ -79,6 +110,8 @@ export function AutonomousConsoleClient({
   const [approvals, setApprovals] =
     useState<AutonomousApprovalQueueRecord[]>(initialApprovals);
   const [policy, setPolicy] = useState<AutonomyPolicyRecord>(initialPolicy);
+  const [governance, setGovernance] =
+    useState<GovernanceSummaryData>(initialGovernance);
 
   const [selectedId, setSelectedId] = useState<string | null>(
     initialAssignments[0]?.id ?? null
@@ -110,10 +143,24 @@ export function AutonomousConsoleClient({
   const [instructions, setInstructions] = useState("");
   const [copiedReport, setCopiedReport] = useState(false);
 
-  // Policy editable state
+  // Approval oversight filter, batch selection & inline edit state
+  const [approvalStatusFilter, setApprovalStatusFilter] = useState<
+    "pending" | "executed" | "approved" | "rejected" | "all"
+  >(initialApprovals.some((a) => a.status === "pending") ? "pending" : "all");
+  const [selectedApprovalIds, setSelectedApprovalIds] = useState<string[]>([]);
+  const [editingApprovalId, setEditingApprovalId] = useState<string | null>(null);
+  const [editSubjectInput, setEditSubjectInput] = useState("");
+  const [editBodyInput, setEditBodyInput] = useState("");
+  const [editNoteInput, setEditNoteInput] = useState("");
+
+  // Policy editable state (org default or project override)
+  const [policyProjectId, setPolicyProjectId] = useState<string>("");
   const [policyDraft, setPolicyDraft] = useState<AutonomyPolicyRecord>(initialPolicy);
   const [blockedDomainsInput, setBlockedDomainsInput] = useState(
     (initialPolicy.blocked_domains ?? []).join(", ")
+  );
+  const [allowedDomainsInput, setAllowedDomainsInput] = useState(
+    (initialPolicy.allowed_recipient_domains ?? []).join(", ")
   );
 
   const selectedAssignment =
@@ -132,6 +179,9 @@ export function AutonomousConsoleClient({
     setApprovals(data.approvals ?? []);
     if (data.policy) {
       setPolicy(data.policy);
+    }
+    if (data.governance) {
+      setGovernance(data.governance);
     }
   }, [orgSlug]);
 
@@ -296,10 +346,27 @@ export function AutonomousConsoleClient({
     }
   }
 
+  function openEditApproval(item: AutonomousApprovalQueueRecord) {
+    const payload = (item.payload ?? {}) as Record<string, unknown>;
+    setEditingApprovalId(item.id);
+    setEditSubjectInput(
+      typeof payload.subject === "string" ? payload.subject : ""
+    );
+    setEditBodyInput(
+      typeof payload.body_preview === "string" ? payload.body_preview : ""
+    );
+    setEditNoteInput("");
+  }
+
   async function handleApprovalDecision(
     approvalId: string,
     decision: "approved" | "rejected",
-    executeNow: boolean
+    executeNow: boolean,
+    overrides?: {
+      note?: string;
+      editedSubject?: string;
+      editedBodyText?: string;
+    }
   ) {
     setFeedback(null);
     setBusyAction(`approval:${approvalId}`);
@@ -313,6 +380,9 @@ export function AutonomousConsoleClient({
             decision,
             executeNow,
             emailAccountId: emailAccountId || null,
+            note: overrides?.note || undefined,
+            editedSubject: overrides?.editedSubject?.trim() || undefined,
+            editedBodyText: overrides?.editedBodyText?.trim() || undefined,
           }),
         }
       );
@@ -324,6 +394,10 @@ export function AutonomousConsoleClient({
       setApprovals((prev) =>
         prev.map((a) => (a.id === approvalId ? data.approval : a))
       );
+      setSelectedApprovalIds((prev) => prev.filter((id) => id !== approvalId));
+      if (editingApprovalId === approvalId) {
+        setEditingApprovalId(null);
+      }
       await fetchOverview();
       if (selectedId) {
         await fetchAssignmentDetail(selectedId);
@@ -342,6 +416,84 @@ export function AutonomousConsoleClient({
     }
   }
 
+  async function handleBatchApprovalDecision(
+    decision: "approved" | "rejected"
+  ) {
+    if (selectedApprovalIds.length === 0) return;
+    setFeedback(null);
+    setBusyAction(`batch:${decision}`);
+    try {
+      const res = await fetch(`/api/workspace/${orgSlug}/autonomous/approvals`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          approvalIds: selectedApprovalIds,
+          decision,
+          executeNow: decision === "approved",
+          emailAccountId: emailAccountId || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Batch oversight decision failed.");
+      }
+      setSelectedApprovalIds([]);
+      await fetchOverview();
+      if (selectedId) {
+        await fetchAssignmentDetail(selectedId);
+      }
+      setFeedback({
+        type: data.failed > 0 ? "error" : "success",
+        text:
+          data.failed > 0
+            ? `Processed ${data.succeeded} item(s); ${data.failed} failed: ${
+                data.results?.find((r: { ok: boolean; error?: string }) => !r.ok)
+                  ?.error ?? "check limits"
+              }`
+            : `Batch ${decision}: ${data.succeeded} item(s) processed.`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "Batch decision failed.",
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handlePolicyScopeChange(nextProjectId: string) {
+    setPolicyProjectId(nextProjectId);
+    setBusyAction("policy-load");
+    try {
+      const qs = nextProjectId
+        ? `?project_id=${encodeURIComponent(nextProjectId)}`
+        : "";
+      const res = await fetch(
+        `/api/workspace/${orgSlug}/autonomous/policy${qs}`,
+        { cache: "no-store" }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to load scoped policy.");
+      }
+      if (data.policy) {
+        setPolicyDraft(data.policy);
+        setBlockedDomainsInput((data.policy.blocked_domains ?? []).join(", "));
+        setAllowedDomainsInput(
+          (data.policy.allowed_recipient_domains ?? []).join(", ")
+        );
+      }
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "Failed to load scoped policy.",
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   async function handleSavePolicy(e: React.FormEvent) {
     e.preventDefault();
     setFeedback(null);
@@ -351,11 +503,16 @@ export function AutonomousConsoleClient({
         .split(/[\s,]+/)
         .map((d) => d.trim().toLowerCase())
         .filter(Boolean);
+      const allowed = allowedDomainsInput
+        .split(/[\s,]+/)
+        .map((d) => d.trim().toLowerCase())
+        .filter(Boolean);
 
       const res = await fetch(`/api/workspace/${orgSlug}/autonomous/policy`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          projectId: policyProjectId || null,
           mode: policyDraft.mode,
           allow_autonomous_research: policyDraft.allow_autonomous_research,
           allow_autonomous_drafting: policyDraft.allow_autonomous_drafting,
@@ -363,10 +520,14 @@ export function AutonomousConsoleClient({
           allow_autonomous_routine_reply: policyDraft.allow_autonomous_routine_reply,
           allow_autonomous_followup: policyDraft.allow_autonomous_followup,
           max_emails_per_assignment: Number(policyDraft.max_emails_per_assignment),
+          max_emails_per_day: Number(policyDraft.max_emails_per_day ?? 50),
+          max_followups_per_lead: Number(policyDraft.max_followups_per_lead ?? 2),
           min_compatibility_score: Number(policyDraft.min_compatibility_score),
           min_email_confidence: Number(policyDraft.min_email_confidence),
           require_verified_email_source: policyDraft.require_verified_email_source,
+          require_human_approval_for: policyDraft.require_human_approval_for ?? [],
           blocked_domains: blocked,
+          allowed_recipient_domains: allowed,
         }),
       });
       const data = await res.json();
@@ -375,9 +536,16 @@ export function AutonomousConsoleClient({
       }
       setPolicy(data.policy);
       setPolicyDraft(data.policy);
+      setBlockedDomainsInput((data.policy.blocked_domains ?? []).join(", "));
+      setAllowedDomainsInput(
+        (data.policy.allowed_recipient_domains ?? []).join(", ")
+      );
+      await fetchOverview();
       setFeedback({
         type: "success",
-        text: "Organisation autonomy guardrails saved.",
+        text: policyProjectId
+          ? "Project-specific autonomy override saved."
+          : "Organisation autonomy guardrails saved.",
       });
     } catch (err) {
       setFeedback({
@@ -1094,295 +1262,709 @@ export function AutonomousConsoleClient({
       )}
 
       {/* TAB 2: HUMAN OVERSIGHT APPROVAL QUEUE */}
-      {activeTab === "approvals" && (
-        <div className="space-y-4">
-          {approvals.length === 0 ? (
-            <div className="border border-dashed border-[var(--charcoal)] p-8 text-center text-xs text-[var(--muted-ivory)]/75">
-              No queued approval items. Consequential outreach sends, contract
-              matters, and policy escalations appear here for one-tap review.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {approvals.map((item) => {
-                const payload = (item.payload ?? {}) as Record<string, unknown>;
-                const recipient =
-                  typeof payload.recipient_email === "string"
-                    ? payload.recipient_email
-                    : null;
-                const subject =
-                  typeof payload.subject === "string" ? payload.subject : null;
-                const bodyPreview =
-                  typeof payload.body_preview === "string"
-                    ? payload.body_preview
-                    : null;
+      {activeTab === "approvals" && (() => {
+        const filteredApprovals =
+          approvalStatusFilter === "all"
+            ? approvals
+            : approvals.filter((a) => a.status === approvalStatusFilter);
+        const visiblePendingIds = filteredApprovals
+          .filter((a) => a.status === "pending")
+          .map((a) => a.id);
+        const allVisiblePendingSelected =
+          visiblePendingIds.length > 0 &&
+          visiblePendingIds.every((id) => selectedApprovalIds.includes(id));
 
-                return (
-                  <div
-                    key={item.id}
-                    className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-4 sm:p-5"
+        return (
+          <div className="space-y-4">
+            {/* Oversight Filter & Batch Toolbar */}
+            <div className="flex flex-col gap-3 border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { key: "pending", label: "Pending" },
+                    { key: "executed", label: "Executed" },
+                    { key: "approved", label: "Approved" },
+                    { key: "rejected", label: "Rejected" },
+                    { key: "all", label: "All" },
+                  ] as const
+                ).map((tab) => {
+                  const count =
+                    tab.key === "all"
+                      ? approvals.length
+                      : approvals.filter((a) => a.status === tab.key).length;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => {
+                        setApprovalStatusFilter(tab.key);
+                        setSelectedApprovalIds([]);
+                      }}
+                      className={`min-h-[40px] border px-3 py-1.5 text-[11px] tracking-[0.08em] uppercase transition-colors ${
+                        approvalStatusFilter === tab.key
+                          ? "border-[var(--antique-gold)] bg-[var(--antique-gold)]/15 text-[var(--champagne)]"
+                          : "border-[var(--charcoal)] bg-[var(--obsidian)]/60 text-[var(--muted-ivory)]/75 hover:text-[var(--ivory)]"
+                      }`}
+                    >
+                      {tab.label} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+
+              {visiblePendingIds.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedApprovalIds(
+                        allVisiblePendingSelected ? [] : visiblePendingIds
+                      )
+                    }
+                    className="inline-flex min-h-[40px] items-center gap-1.5 border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-1.5 text-[11px] tracking-[0.08em] text-[var(--muted-ivory)] uppercase"
                   >
-                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                      <div className="min-w-0 space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`border px-2 py-0.5 text-[10px] tracking-[0.1em] uppercase ${
-                              STATUS_BADGE_MAP[item.status] ??
-                              STATUS_BADGE_MAP.pending
-                            }`}
-                          >
-                            {item.status}
-                          </span>
-                          <span className="border border-[var(--charcoal)] px-2 py-0.5 text-[10px] tracking-[0.08em] text-[var(--champagne)] uppercase">
-                            {item.risk_category.replace(/_/g, " ")}
-                          </span>
+                    <CheckSquare className="h-3.5 w-3.5 text-[var(--antique-gold)]" />
+                    {allVisiblePendingSelected ? "Deselect All" : "Select All Pending"}
+                  </button>
+                  {selectedApprovalIds.length > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busyAction === "batch:approved"}
+                        onClick={() => void handleBatchApprovalDecision("approved")}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-3 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-[var(--obsidian)] uppercase disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Batch Approve ({selectedApprovalIds.length})
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyAction === "batch:rejected"}
+                        onClick={() => void handleBatchApprovalDecision("rejected")}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 border border-red-500/40 bg-red-950/30 px-3 py-1.5 text-[11px] tracking-[0.08em] text-red-200 uppercase disabled:opacity-50"
+                      >
+                        <XCircle className="h-3.5 w-3.5" />
+                        Batch Reject ({selectedApprovalIds.length})
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {filteredApprovals.length === 0 ? (
+              <div className="border border-dashed border-[var(--charcoal)] p-8 text-center text-xs text-[var(--muted-ivory)]/75">
+                No {approvalStatusFilter === "all" ? "" : approvalStatusFilter}{" "}
+                approval items. Consequential outreach sends, contracts, financial
+                commitments, and policy escalations appear here for oversight.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filteredApprovals.map((item) => {
+                  const payload = (item.payload ?? {}) as Record<string, unknown>;
+                  const recipient =
+                    typeof payload.recipient_email === "string"
+                      ? payload.recipient_email
+                      : null;
+                  const subject =
+                    typeof payload.subject === "string" ? payload.subject : null;
+                  const bodyPreview =
+                    typeof payload.body_preview === "string"
+                      ? payload.body_preview
+                      : null;
+                  const isEditing = editingApprovalId === item.id;
+                  const isChecked = selectedApprovalIds.includes(item.id);
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-4 sm:p-5"
+                    >
+                      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                        <div className="flex min-w-0 items-start gap-3">
+                          {item.status === "pending" && (
+                            <input
+                              type="checkbox"
+                              aria-label={`Select approval item ${item.title}`}
+                              checked={isChecked}
+                              onChange={(e) =>
+                                setSelectedApprovalIds((prev) =>
+                                  e.target.checked
+                                    ? [...prev, item.id]
+                                    : prev.filter((id) => id !== item.id)
+                                )
+                              }
+                              className="mt-1 h-5 w-5 shrink-0 accent-[var(--antique-gold)]"
+                            />
+                          )}
+                          <div className="min-w-0 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={`border px-2 py-0.5 text-[10px] tracking-[0.1em] uppercase ${
+                                  STATUS_BADGE_MAP[item.status] ??
+                                  STATUS_BADGE_MAP.pending
+                                }`}
+                              >
+                                {item.status}
+                              </span>
+                              <span className="border border-[var(--charcoal)] px-2 py-0.5 text-[10px] tracking-[0.08em] text-[var(--champagne)] uppercase">
+                                {item.risk_category.replace(/_/g, " ")}
+                              </span>
+                              <span className="border border-[var(--charcoal)]/70 px-2 py-0.5 text-[10px] text-[var(--muted-ivory)]/75">
+                                {item.action_type.replace(/_/g, " ")}
+                              </span>
+                            </div>
+                            <h3 className="font-display text-sm font-medium text-[var(--ivory)]">
+                              {item.title}
+                            </h3>
+                            <p className="text-xs text-[var(--muted-ivory)]/80">
+                              {item.summary}
+                            </p>
+                          </div>
                         </div>
-                        <h3 className="font-display text-sm font-medium text-[var(--ivory)]">
-                          {item.title}
-                        </h3>
-                        <p className="text-xs text-[var(--muted-ivory)]/80">
-                          {item.summary}
-                        </p>
+
+                        {item.status === "pending" && (
+                          <div className="flex flex-wrap gap-2 shrink-0">
+                            {(subject !== null || bodyPreview !== null) && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  isEditing
+                                    ? setEditingApprovalId(null)
+                                    : openEditApproval(item)
+                                }
+                                className="inline-flex min-h-[44px] items-center gap-1.5 border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-[11px] tracking-[0.08em] text-[var(--champagne)] uppercase"
+                              >
+                                <Edit3 className="h-3.5 w-3.5" />
+                                {isEditing ? "Cancel Edit" : "Edit"}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={busyAction === `approval:${item.id}`}
+                              onClick={() =>
+                                void handleApprovalDecision(
+                                  item.id,
+                                  "approved",
+                                  true
+                                )
+                              }
+                              className="inline-flex min-h-[44px] items-center gap-1.5 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-3.5 py-2 text-[11px] font-semibold tracking-[0.1em] text-[var(--obsidian)] uppercase disabled:opacity-50"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              Approve & Execute
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyAction === `approval:${item.id}`}
+                              onClick={() =>
+                                void handleApprovalDecision(
+                                  item.id,
+                                  "rejected",
+                                  false
+                                )
+                              }
+                              className="inline-flex min-h-[44px] items-center gap-1.5 border border-red-500/40 bg-red-950/30 px-3.5 py-2 text-[11px] tracking-[0.1em] text-red-200 uppercase disabled:opacity-50"
+                            >
+                              <XCircle className="h-3.5 w-3.5" />
+                              Reject
+                            </button>
+                          </div>
+                        )}
                       </div>
 
-                      {item.status === "pending" && (
-                        <div className="flex flex-wrap gap-2 shrink-0">
-                          <button
-                            type="button"
-                            disabled={busyAction === `approval:${item.id}`}
-                            onClick={() =>
-                              void handleApprovalDecision(
-                                item.id,
-                                "approved",
-                                true
-                              )
-                            }
-                            className="inline-flex min-h-[44px] items-center gap-1.5 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-3.5 py-2 text-[11px] font-semibold tracking-[0.1em] text-[var(--obsidian)] uppercase disabled:opacity-50"
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            Approve & Execute
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyAction === `approval:${item.id}`}
-                            onClick={() =>
-                              void handleApprovalDecision(
-                                item.id,
-                                "rejected",
-                                false
-                              )
-                            }
-                            className="inline-flex min-h-[44px] items-center gap-1.5 border border-red-500/40 bg-red-950/30 px-3.5 py-2 text-[11px] tracking-[0.1em] text-red-200 uppercase disabled:opacity-50"
-                          >
-                            <XCircle className="h-3.5 w-3.5" />
-                            Reject
-                          </button>
+                      {isEditing ? (
+                        <div className="mt-3 space-y-3 border border-[var(--antique-gold)]/40 bg-[var(--obsidian)] p-3.5">
+                          <div className="text-[11px] tracking-[0.1em] text-[var(--champagne)] uppercase">
+                            Edit Draft & Governance Note Before Sending
+                          </div>
+                          <div>
+                            <label className="block text-[10px] tracking-[0.12em] text-[var(--muted-ivory)] uppercase">
+                              Subject
+                            </label>
+                            <input
+                              type="text"
+                              value={editSubjectInput}
+                              onChange={(e) => setEditSubjectInput(e.target.value)}
+                              className="mt-1 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/30 px-3 py-2 text-base text-[var(--ivory)] sm:text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] tracking-[0.12em] text-[var(--muted-ivory)] uppercase">
+                              Message Body
+                            </label>
+                            <textarea
+                              rows={5}
+                              value={editBodyInput}
+                              onChange={(e) => setEditBodyInput(e.target.value)}
+                              className="mt-1 w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/30 p-3 text-base text-[var(--ivory)] sm:text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] tracking-[0.12em] text-[var(--muted-ivory)] uppercase">
+                              Reviewer Note (Audit Log)
+                            </label>
+                            <input
+                              type="text"
+                              value={editNoteInput}
+                              onChange={(e) => setEditNoteInput(e.target.value)}
+                              placeholder="Optional justification or approval note"
+                              className="mt-1 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--charcoal)]/30 px-3 py-2 text-base text-[var(--ivory)] sm:text-sm"
+                            />
+                          </div>
+                          <div className="flex flex-wrap justify-end gap-2">
+                            <button
+                              type="button"
+                              disabled={busyAction === `approval:${item.id}`}
+                              onClick={() =>
+                                void handleApprovalDecision(
+                                  item.id,
+                                  "approved",
+                                  true,
+                                  {
+                                    note: editNoteInput,
+                                    editedSubject: editSubjectInput,
+                                    editedBodyText: editBodyInput,
+                                  }
+                                )
+                              }
+                              className="inline-flex min-h-[44px] items-center gap-1.5 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-4 py-2 text-[11px] font-semibold tracking-[0.1em] text-[var(--obsidian)] uppercase disabled:opacity-50"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              Save Edits & Execute
+                            </button>
+                          </div>
                         </div>
+                      ) : (
+                        (recipient || subject || bodyPreview) && (
+                          <div className="mt-3 border border-[var(--charcoal)] bg-[var(--obsidian)]/70 p-3 text-xs">
+                            {recipient && (
+                              <p className="text-[var(--muted-ivory)]">
+                                <span className="text-[var(--antique-gold)]">
+                                  To:
+                                </span>{" "}
+                                {recipient}
+                              </p>
+                            )}
+                            {subject && (
+                              <p className="mt-1 text-[var(--ivory)] font-medium">
+                                Subject: {subject}
+                              </p>
+                            )}
+                            {bodyPreview && (
+                              <p className="mt-2 whitespace-pre-wrap text-[var(--muted-ivory)]/80">
+                                {bodyPreview}
+                              </p>
+                            )}
+                          </div>
+                        )
+                      )}
+
+                      {item.decision_note && (
+                        <p className="mt-2 text-[11px] text-[var(--champagne)]">
+                          Decision note: {item.decision_note}
+                        </p>
                       )}
                     </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
-                    {(recipient || subject || bodyPreview) && (
-                      <div className="mt-3 border border-[var(--charcoal)] bg-[var(--obsidian)]/70 p-3 text-xs">
-                        {recipient && (
-                          <p className="text-[var(--muted-ivory)]">
-                            <span className="text-[var(--antique-gold)]">
-                              To:
-                            </span>{" "}
-                            {recipient}
-                          </p>
-                        )}
-                        {subject && (
-                          <p className="mt-1 text-[var(--ivory)] font-medium">
-                            Subject: {subject}
-                          </p>
-                        )}
-                        {bodyPreview && (
-                          <p className="mt-2 whitespace-pre-wrap text-[var(--muted-ivory)]/80">
-                            {bodyPreview}
-                          </p>
-                        )}
-                      </div>
-                    )}
-
-                    {item.decision_note && (
-                      <p className="mt-2 text-[11px] text-[var(--champagne)]">
-                        Decision note: {item.decision_note}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* TAB 3: AUTONOMY POLICY GUARDRAILS */}
+      {/* TAB 3: AUTONOMY POLICY GUARDRAILS & GOVERNANCE AUDIT */}
       {activeTab === "policy" && (
-        <form
-          onSubmit={handleSavePolicy}
-          className="space-y-5 border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-4 sm:p-6"
-        >
-          <div>
-            <h2 className="font-display text-base font-medium text-[var(--ivory)]">
-              Organisation Autonomy Policy & Safety Guardrails
-            </h2>
-            <p className="mt-1 text-xs text-[var(--muted-ivory)]/75">
-              Deterministic rules enforced server-side before any outbound
-              communication or consequential step executes.
-            </p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <label className="block text-[11px] tracking-[0.14em] text-[var(--muted-ivory)] uppercase">
-                Default Autonomy Mode
-              </label>
-              <select
-                value={policyDraft.mode}
-                onChange={(e) =>
-                  setPolicyDraft((p) => ({
-                    ...p,
-                    mode: e.target.value as AutonomyPolicyRecord["mode"],
-                  }))
-                }
-                className="mt-1.5 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-base text-[var(--ivory)] sm:text-sm"
-              >
-                <option value="manual_only">Manual Only</option>
-                <option value="supervised">Supervised (Default Safe)</option>
-                <option value="policy_autonomous">Policy-Autonomous</option>
-              </select>
+        <div className="space-y-6">
+          {/* Live Quota & Risk Telemetry */}
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-4">
+              <div className="text-[10px] tracking-[0.14em] text-[var(--muted-ivory)]/75 uppercase">
+                Daily Org Send Quota (24h)
+              </div>
+              <div className="mt-1.5 font-display text-xl font-semibold text-[var(--ivory)]">
+                {governance.sentTodayInOrg} / {governance.maxEmailsPerDay}
+              </div>
+              {governance.maxEmailsPerDay > 0 && (
+                <div className="mt-2 h-1.5 w-full bg-[var(--obsidian)]">
+                  <div
+                    className="h-full bg-[var(--antique-gold)] transition-all"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        Math.round(
+                          (governance.sentTodayInOrg /
+                            Math.max(governance.maxEmailsPerDay, 1)) *
+                            100
+                        )
+                      )}%`,
+                    }}
+                  />
+                </div>
+              )}
+              <div className="mt-1.5 text-[11px] text-[var(--muted-ivory)]/70">
+                {governance.maxEmailsPerDay === 0
+                  ? "Outbound sends paused (daily cap = 0)"
+                  : `${governance.remainingDailyQuota ?? 0} remaining today`}
+              </div>
             </div>
 
-            <div>
-              <label className="block text-[11px] tracking-[0.14em] text-[var(--muted-ivory)] uppercase">
-                Max Emails / Assignment
-              </label>
-              <input
-                type="number"
-                min={0}
-                max={200}
-                value={policyDraft.max_emails_per_assignment}
-                onChange={(e) =>
-                  setPolicyDraft((p) => ({
-                    ...p,
-                    max_emails_per_assignment: Number(e.target.value),
-                  }))
-                }
-                className="mt-1.5 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2 text-base text-[var(--ivory)] sm:text-sm"
-              />
+            <div className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-4">
+              <div className="text-[10px] tracking-[0.14em] text-[var(--muted-ivory)]/75 uppercase">
+                Pending Human Oversight
+              </div>
+              <div className="mt-1.5 font-display text-xl font-semibold text-[var(--champagne)]">
+                {governance.pendingApprovalsCount} item(s)
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {Object.entries(governance.pendingByRisk).length === 0 ? (
+                  <span className="text-[11px] text-[var(--muted-ivory)]/60">
+                    Queue clear
+                  </span>
+                ) : (
+                  Object.entries(governance.pendingByRisk).map(([risk, count]) => (
+                    <span
+                      key={risk}
+                      className="border border-[var(--charcoal)] bg-[var(--obsidian)] px-2 py-0.5 text-[10px] text-[var(--ivory)] uppercase"
+                    >
+                      {risk.replace(/_/g, " ")}: {count}
+                    </span>
+                  ))
+                )}
+              </div>
             </div>
 
-            <div>
-              <label className="block text-[11px] tracking-[0.14em] text-[var(--muted-ivory)] uppercase">
-                Min Compatibility Score
-              </label>
-              <input
-                type="number"
-                min={0}
-                max={100}
-                value={policyDraft.min_compatibility_score}
-                onChange={(e) =>
-                  setPolicyDraft((p) => ({
-                    ...p,
-                    min_compatibility_score: Number(e.target.value),
-                  }))
-                }
-                className="mt-1.5 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2 text-base text-[var(--ivory)] sm:text-sm"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] tracking-[0.14em] text-[var(--muted-ivory)] uppercase">
-                Min Lead Confidence (0–1)
-              </label>
-              <input
-                type="number"
-                step={0.05}
-                min={0}
-                max={1}
-                value={policyDraft.min_email_confidence}
-                onChange={(e) =>
-                  setPolicyDraft((p) => ({
-                    ...p,
-                    min_email_confidence: Number(e.target.value),
-                  }))
-                }
-                className="mt-1.5 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2 text-base text-[var(--ivory)] sm:text-sm"
-              />
+            <div className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-4">
+              <div className="text-[10px] tracking-[0.14em] text-[var(--muted-ivory)]/75 uppercase">
+                Active Policy Mode ({orgName})
+              </div>
+              <div className="mt-1.5 font-display text-xl font-semibold text-[var(--ivory)] capitalize">
+                {policy.mode.replace(/_/g, " ")}
+              </div>
+              <div className="mt-1.5 text-[11px] text-[var(--muted-ivory)]/70">
+                Max {policy.max_followups_per_lead ?? 2} follow-up(s) per lead ·{" "}
+                {(policy.require_human_approval_for ?? []).length} guarded
+                categories
+              </div>
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              {
-                key: "allow_autonomous_research" as const,
-                label: "Allow autonomous external research",
-              },
-              {
-                key: "allow_autonomous_drafting" as const,
-                label: "Allow personalised outreach drafting",
-              },
-              {
-                key: "allow_autonomous_outreach_send" as const,
-                label: "Allow policy-authorised outbound sends",
-              },
-              {
-                key: "allow_autonomous_routine_reply" as const,
-                label: "Allow routine enquiry auto-replies",
-              },
-              {
-                key: "allow_autonomous_followup" as const,
-                label: "Allow scheduled follow-up execution",
-              },
-              {
-                key: "require_verified_email_source" as const,
-                label: "Require verified source URL on emails",
-              },
-            ].map((toggle) => (
-              <label
-                key={toggle.key}
-                className="flex min-h-[44px] cursor-pointer items-center gap-3 border border-[var(--charcoal)] bg-[var(--obsidian)]/60 px-3.5 py-2.5 text-xs text-[var(--ivory)]"
-              >
-                <input
-                  type="checkbox"
-                  checked={Boolean(policyDraft[toggle.key])}
+          <form
+            onSubmit={handleSavePolicy}
+            className="space-y-5 border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-4 sm:p-6"
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h2 className="font-display text-base font-medium text-[var(--ivory)]">
+                  Autonomy Policy & Deterministic Safety Guardrails
+                </h2>
+                <p className="mt-1 text-xs text-[var(--muted-ivory)]/75">
+                  Enforced server-side before any outbound send, routine reply,
+                  follow-up, or consequential decision executes.
+                </p>
+              </div>
+              <div className="w-full sm:w-64">
+                <label className="block text-[10px] tracking-[0.14em] text-[var(--muted-ivory)] uppercase">
+                  Policy Scope
+                </label>
+                <select
+                  value={policyProjectId}
+                  disabled={busyAction === "policy-load"}
+                  onChange={(e) => void handlePolicyScopeChange(e.target.value)}
+                  className="mt-1 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-base text-[var(--ivory)] sm:text-sm"
+                >
+                  <option value="">Organisation Default ({orgName})</option>
+                  {projects.map((proj) => (
+                    <option key={proj.id} value={proj.id}>
+                      Project Override: {proj.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <label className="block text-[11px] tracking-[0.14em] text-[var(--muted-ivory)] uppercase">
+                  Default Autonomy Mode
+                </label>
+                <select
+                  value={policyDraft.mode}
                   onChange={(e) =>
                     setPolicyDraft((p) => ({
                       ...p,
-                      [toggle.key]: e.target.checked,
+                      mode: e.target.value as AutonomyPolicyRecord["mode"],
                     }))
                   }
-                  className="h-5 w-5 accent-[var(--antique-gold)]"
+                  className="mt-1.5 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3 py-2 text-base text-[var(--ivory)] sm:text-sm"
+                >
+                  <option value="manual_only">Manual Only</option>
+                  <option value="supervised">Supervised (Default Safe)</option>
+                  <option value="policy_autonomous">Policy-Autonomous</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] tracking-[0.14em] text-[var(--muted-ivory)] uppercase">
+                  Max Emails / Day (Org Cap)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={1000}
+                  value={policyDraft.max_emails_per_day ?? 50}
+                  onChange={(e) =>
+                    setPolicyDraft((p) => ({
+                      ...p,
+                      max_emails_per_day: Number(e.target.value),
+                    }))
+                  }
+                  className="mt-1.5 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2 text-base text-[var(--ivory)] sm:text-sm"
                 />
-                <span>{toggle.label}</span>
-              </label>
-            ))}
-          </div>
+              </div>
 
-          <div>
-            <label className="block text-[11px] tracking-[0.14em] text-[var(--muted-ivory)] uppercase">
-              Blocked Domains (comma-separated)
-            </label>
-            <input
-              type="text"
-              value={blockedDomainsInput}
-              onChange={(e) => setBlockedDomainsInput(e.target.value)}
-              placeholder="e.g. competitor.com, example.org"
-              className="mt-1.5 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-base text-[var(--ivory)] sm:text-sm"
-            />
-          </div>
+              <div>
+                <label className="block text-[11px] tracking-[0.14em] text-[var(--muted-ivory)] uppercase">
+                  Max Emails / Assignment
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={200}
+                  value={policyDraft.max_emails_per_assignment}
+                  onChange={(e) =>
+                    setPolicyDraft((p) => ({
+                      ...p,
+                      max_emails_per_assignment: Number(e.target.value),
+                    }))
+                  }
+                  className="mt-1.5 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2 text-base text-[var(--ivory)] sm:text-sm"
+                />
+              </div>
 
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={busyAction === "policy"}
-              className="inline-flex min-h-[44px] items-center gap-2 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-5 py-2.5 text-xs font-semibold tracking-[0.14em] text-[var(--obsidian)] uppercase disabled:opacity-50"
-            >
-              <ShieldCheck className="h-4 w-4" />
-              {busyAction === "policy" ? "Saving Policy..." : "Save Policy"}
-            </button>
+              <div>
+                <label className="block text-[11px] tracking-[0.14em] text-[var(--muted-ivory)] uppercase">
+                  Max Follow-ups / Lead
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={10}
+                  value={policyDraft.max_followups_per_lead ?? 2}
+                  onChange={(e) =>
+                    setPolicyDraft((p) => ({
+                      ...p,
+                      max_followups_per_lead: Number(e.target.value),
+                    }))
+                  }
+                  className="mt-1.5 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2 text-base text-[var(--ivory)] sm:text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] tracking-[0.14em] text-[var(--muted-ivory)] uppercase">
+                  Min Compatibility Score
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={policyDraft.min_compatibility_score}
+                  onChange={(e) =>
+                    setPolicyDraft((p) => ({
+                      ...p,
+                      min_compatibility_score: Number(e.target.value),
+                    }))
+                  }
+                  className="mt-1.5 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2 text-base text-[var(--ivory)] sm:text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] tracking-[0.14em] text-[var(--muted-ivory)] uppercase">
+                  Min Lead Confidence (0–1)
+                </label>
+                <input
+                  type="number"
+                  step={0.05}
+                  min={0}
+                  max={1}
+                  value={policyDraft.min_email_confidence}
+                  onChange={(e) =>
+                    setPolicyDraft((p) => ({
+                      ...p,
+                      min_email_confidence: Number(e.target.value),
+                    }))
+                  }
+                  className="mt-1.5 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2 text-base text-[var(--ivory)] sm:text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-2 text-[11px] tracking-[0.14em] text-[var(--champagne)] uppercase">
+                Permitted Autonomous Actions
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {[
+                  {
+                    key: "allow_autonomous_research" as const,
+                    label: "Allow autonomous external research",
+                  },
+                  {
+                    key: "allow_autonomous_drafting" as const,
+                    label: "Allow personalised outreach drafting",
+                  },
+                  {
+                    key: "allow_autonomous_outreach_send" as const,
+                    label: "Allow policy-authorised outbound sends",
+                  },
+                  {
+                    key: "allow_autonomous_routine_reply" as const,
+                    label: "Allow routine enquiry auto-replies",
+                  },
+                  {
+                    key: "allow_autonomous_followup" as const,
+                    label: "Allow scheduled follow-up execution",
+                  },
+                  {
+                    key: "require_verified_email_source" as const,
+                    label: "Require verified source URL on emails",
+                  },
+                ].map((toggle) => (
+                  <label
+                    key={toggle.key}
+                    className="flex min-h-[44px] cursor-pointer items-center gap-3 border border-[var(--charcoal)] bg-[var(--obsidian)]/60 px-3.5 py-2.5 text-xs text-[var(--ivory)]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(policyDraft[toggle.key])}
+                      onChange={(e) =>
+                        setPolicyDraft((p) => ({
+                          ...p,
+                          [toggle.key]: e.target.checked,
+                        }))
+                      }
+                      className="h-5 w-5 accent-[var(--antique-gold)]"
+                    />
+                    <span>{toggle.label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-2 text-[11px] tracking-[0.14em] text-amber-300 uppercase">
+                Mandatory Human Approval Escalation Categories
+              </div>
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                {APPROVAL_CATEGORY_LABELS.map((cat) => {
+                  const selectedCats = policyDraft.require_human_approval_for ?? [];
+                  const checked = selectedCats.includes(cat.key);
+                  return (
+                    <label
+                      key={cat.key}
+                      className="flex min-h-[44px] cursor-pointer items-center gap-2.5 border border-[var(--charcoal)] bg-[var(--obsidian)]/60 px-3 py-2 text-xs text-[var(--ivory)]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) =>
+                          setPolicyDraft((p) => {
+                            const prev = p.require_human_approval_for ?? [];
+                            return {
+                              ...p,
+                              require_human_approval_for: e.target.checked
+                                ? Array.from(new Set([...prev, cat.key]))
+                                : prev.filter((c) => c !== cat.key),
+                            };
+                          })
+                        }
+                        className="h-5 w-5 shrink-0 accent-[var(--antique-gold)]"
+                      />
+                      <span>{cat.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-[11px] tracking-[0.14em] text-[var(--muted-ivory)] uppercase">
+                  Blocked Domains (comma-separated)
+                </label>
+                <input
+                  type="text"
+                  value={blockedDomainsInput}
+                  onChange={(e) => setBlockedDomainsInput(e.target.value)}
+                  placeholder="e.g. competitor.com, example.org"
+                  className="mt-1.5 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-base text-[var(--ivory)] sm:text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] tracking-[0.14em] text-[var(--muted-ivory)] uppercase">
+                  Allowed Recipient Domains Allowlist (optional)
+                </label>
+                <input
+                  type="text"
+                  value={allowedDomainsInput}
+                  onChange={(e) => setAllowedDomainsInput(e.target.value)}
+                  placeholder="Leave blank for any public domain, or e.g. partner.ng"
+                  className="mt-1.5 min-h-[44px] w-full border border-[var(--charcoal)] bg-[var(--obsidian)] px-3.5 py-2.5 text-base text-[var(--ivory)] sm:text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={busyAction === "policy"}
+                className="inline-flex min-h-[44px] items-center gap-2 border border-[var(--antique-gold)] bg-[var(--antique-gold)] px-5 py-2.5 text-xs font-semibold tracking-[0.14em] text-[var(--obsidian)] uppercase disabled:opacity-50"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                {busyAction === "policy" ? "Saving Policy..." : "Save Policy"}
+              </button>
+            </div>
+          </form>
+
+          {/* Governance Audit Trail */}
+          <div className="border border-[var(--charcoal)] bg-[var(--charcoal)]/20 p-4 sm:p-5">
+            <h3 className="font-display text-sm font-medium text-[var(--ivory)]">
+              Recent Governance & Oversight Audit Trail
+            </h3>
+            {governance.recentAuditLogs.length === 0 ? (
+              <p className="mt-2 text-xs text-[var(--muted-ivory)]/70">
+                No audit entries recorded yet.
+              </p>
+            ) : (
+              <div className="mt-3 space-y-2">
+                {governance.recentAuditLogs.slice(0, 10).map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="flex flex-col justify-between gap-1 border border-[var(--charcoal)] bg-[var(--obsidian)]/60 px-3 py-2 text-xs sm:flex-row sm:items-center"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-medium text-[var(--champagne)]">
+                        {entry.event_type}
+                      </span>
+                      {entry.resource_type && (
+                        <span className="ml-2 text-[var(--muted-ivory)]/70">
+                          [{entry.resource_type}]
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-[var(--muted-ivory)]/60">
+                      {new Date(entry.created_at).toLocaleString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        </form>
+        </div>
       )}
     </div>
   );

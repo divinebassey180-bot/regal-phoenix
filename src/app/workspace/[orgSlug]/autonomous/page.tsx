@@ -1,6 +1,9 @@
 import { requireWorkspacePage } from "@/server/auth/context";
 import { hasServiceRoleKeyConfigured } from "@/lib/supabase/admin";
-import { listAutonomousOverview } from "@/server/autonomous/orchestrator";
+import {
+  getGovernanceSummary,
+  listAutonomousOverview,
+} from "@/server/autonomous/orchestrator";
 import { listEmailAccounts } from "@/server/campaigns/service";
 import { listPlaybooksWithStages } from "@/server/playbooks/service";
 import { listOrganisationProjects } from "@/server/tenancy/service";
@@ -16,9 +19,10 @@ export default async function WorkspaceAutonomousPage({
   const { orgSlug } = await params;
   const ctx = await requireWorkspacePage(orgSlug);
 
-  const [overview, projects, playbooksWithStages, emailAccounts] =
+  const [overview, governance, projects, playbooksWithStages, emailAccounts] =
     await Promise.all([
       listAutonomousOverview(ctx),
+      getGovernanceSummary(ctx),
       listOrganisationProjects(ctx),
       listPlaybooksWithStages(ctx),
       listEmailAccounts(ctx),
@@ -39,6 +43,7 @@ export default async function WorkspaceAutonomousPage({
       initialAssignments={overview.assignments}
       initialApprovals={overview.approvals}
       initialPolicy={overview.policy}
+      initialGovernance={governance}
       projects={projects}
       playbooks={playbooksWithStages.map((p) => p.playbook)}
       emailAccounts={emailAccounts}

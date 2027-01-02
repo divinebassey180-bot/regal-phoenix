@@ -10,6 +10,19 @@ import type {
   OutreachMessageRecord,
 } from "@/types/platform";
 
+export const ALL_APPROVAL_REQUIRED_CATEGORIES = [
+  "financial_commitment",
+  "contract",
+  "legal_obligation",
+  "significant_negotiation",
+  "sensitive_disclosure",
+  "unusual_request",
+  "high_impact_decision",
+  "uncertain_communication",
+  "partnership_confirmation",
+  "external_outreach_send",
+] as const;
+
 export const DEFAULT_AUTONOMY_POLICY_VALUES = {
   mode: "supervised" as const,
   allow_autonomous_research: true,
@@ -18,19 +31,14 @@ export const DEFAULT_AUTONOMY_POLICY_VALUES = {
   allow_autonomous_routine_reply: false,
   allow_autonomous_followup: false,
   max_emails_per_assignment: 15,
+  max_emails_per_day: 50,
+  max_followups_per_lead: 2,
   min_compatibility_score: 65,
   min_email_confidence: 0.6,
   require_verified_email_source: true,
-  require_human_approval_for: [
-    "financial_commitment",
-    "contract",
-    "legal_obligation",
-    "partnership_confirmation",
-    "sensitive_disclosure",
-    "unusual_request",
-    "external_outreach_send",
-  ],
+  require_human_approval_for: [...ALL_APPROVAL_REQUIRED_CATEGORIES] as string[],
   blocked_domains: [] as string[],
+  allowed_recipient_domains: [] as string[],
 };
 
 const SENSITIVE_ESCALATION_PATTERNS: Array<{
@@ -53,6 +61,11 @@ const SENSITIVE_ESCALATION_PATTERNS: Array<{
       /\b(legal|regulatory|compliance audit|gdpr|ndpr|hipaa|subpoena|court|attorney|lawyer|licensing fee)\b/i,
   },
   {
+    category: "significant_negotiation",
+    pattern:
+      /\b(equity|revenue share|royalty|equity stake|discount terms|exclusive rights|counter[- ]?offer|commercial terms|procurement tender)\b/i,
+  },
+  {
     category: "partnership_confirmation",
     pattern:
       /\b(confirm(?:ed)? partnership|we agree to partner|formal partnership|exclusive partner|board approval)\b/i,
@@ -62,18 +75,44 @@ const SENSITIVE_ESCALATION_PATTERNS: Array<{
     pattern:
       /\b(confidential|proprietary source|api key|credential|patient data|phi|pii|financial statement|cap table)\b/i,
   },
+  {
+    category: "unusual_request",
+    pattern:
+      /\b(urgent wire|gift card|personal phone|whatsapp only|bypass procurement|off[- ]?book|third[- ]?party beneficiary)\b/i,
+  },
+  {
+    category: "high_impact_decision",
+    pattern:
+      /\b(press release|public announcement|joint statement|policy change|clinical trial launch|national rollout)\b/i,
+  },
 ];
 
 const OPT_OUT_PATTERN =
   /\b(unsubscribe|stop emailing|do not contact|remove me|opt[- ]?out|not interested|cease)\b/i;
 
-export function detectSensitiveEscalation(text: string): {
+const RESERVED_OR_SYNTHETIC_DOMAINS = new Set([
+  "localhost",
+  "example.com",
+  "example.org",
+  "example.net",
+  "test.com",
+  "mailinator.com",
+  "guerrillamail.com",
+  "tempmail.com",
+]);
+
+export function detectSensitiveEscalation(
+  text: string,
+  requiredCategories?: readonly string[]
+): {
   isSensitive: boolean;
   isOptOut: boolean;
   categories: string[];
 } {
+  const allowedSet = requiredCategories ? new Set(requiredCategories) : null;
   const categories: string[] = [];
   for (const item of SENSITIVE_ESCALATION_PATTERNS) {
+    if (allowedSet && !allowedSet.has(item.category)) continue;
     if (item.pattern.test(text)) {
       categories.push(item.category);
     }
@@ -86,11 +125,217 @@ export function detectSensitiveEscalation(text: string): {
   };
 }
 
-export function extractDomainFromEmail(email: string | null | undefined): string | null {
+export function extractDomainFromEmail(
+  email: string | null | undefined
+): string | null {
   if (!email) return null;
   const idx = email.indexOf("@");
   if (idx === -1) return null;
   return email.slice(idx + 1).trim().toLowerCase() || null;
+}
+
+export function validateOutreachRecipient(params: {
+  email: string | null | undefined;
+  blockedDomains?: readonly string[];
+  allowedDomains?: readonly string[];
+}): { valid: boolean; normalized: string | null; reason?: string; code?: string } {
+  const raw = (params.email ?? "").trim().toLowerCase();
+  if (!raw || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(raw)) {
+    return {
+      valid: false,
+      normalized: null,
+      code: "INVALID_FORMAT",
+      reason: "Recipient email address is missing or malformed.",
+    };
+  }
+
+  const domain = extractDomainFromEmail(raw);
+  if (!domain) {
+    return {
+      valid: false,
+      normalized: null,
+      code: "INVALID_DOMAIN",
+      reason: "Recipient domain could not be resolved.",
+    };
+  }
+
+  if (
+    domain.endsWith(".local") ||
+    domain.endsWith(".internal") ||
+    domain.endsWith(".invalid") ||
+    domain.endsWith(".test")
+  ) {
+    return {
+      valid: false,
+      normalized: raw,
+      code: "RESERVED_DOMAIN",
+      reason: `Domain "${domain}" is a reserved internal/test TLD.`,
+    };
+  }
+
+  const allowedSet = new Set(
+    (params.allowedDomains ?? []).map((d) => d.trim().toLowerCase()).filter(Boolean)
+  );
+  const blockedSet = new Set(
+    (params.blockedDomains ?? []).map((d) => d.trim().toLowerCase()).filter(Boolean)
+  );
+
+  if (blockedSet.has(domain)) {
+    return {
+      valid: false,
+      normalized: raw,
+      code: "BLOCKED_DOMAIN",
+      reason: `Domain "${domain}" is in the organisation blocked_domains policy.`,
+    };
+  }
+
+  if (RESERVED_OR_SYNTHETIC_DOMAINS.has(domain) && !allowedSet.has(domain)) {
+    return {
+      valid: false,
+      normalized: raw,
+      code: "SYNTHETIC_OR_DISPOSABLE_DOMAIN",
+      reason: `Domain "${domain}" is blocked as a placeholder or disposable email domain unless explicitly allowlisted.`,
+    };
+  }
+
+  if (allowedSet.size > 0 && !allowedSet.has(domain)) {
+    return {
+      valid: false,
+      normalized: raw,
+      code: "NOT_IN_ALLOWLIST",
+      reason: `Domain "${domain}" is outside the organisation allowed_recipient_domains policy.`,
+    };
+  }
+
+  return { valid: true, normalized: raw };
+}
+
+export type AutonomousActionClass =
+  | "research"
+  | "analysis"
+  | "planning"
+  | "reporting"
+  | "drafting"
+  | "outreach_send"
+  | "followup_send"
+  | "inbound_classification"
+  | "routine_reply";
+
+export function assertAutonomousActionAllowed(params: {
+  policy: AutonomyPolicyRecord;
+  actionClass: AutonomousActionClass;
+  roleKey: string;
+  rolePermissions: readonly string[];
+}): { allowed: boolean; reason: string } {
+  if (params.policy.mode === "manual_only") {
+    return {
+      allowed: false,
+      reason: "Organisation autonomy policy is set to manual_only.",
+    };
+  }
+
+  switch (params.actionClass) {
+    case "research":
+    case "analysis":
+    case "planning":
+    case "reporting":
+      if (!params.policy.allow_autonomous_research) {
+        return {
+          allowed: false,
+          reason: "Autonomous research & analysis is disabled by policy.",
+        };
+      }
+      if (
+        !hasPermission(params.roleKey, params.rolePermissions, "leads.manage") &&
+        !hasPermission(params.roleKey, params.rolePermissions, "campaigns.manage")
+      ) {
+        return {
+          allowed: false,
+          reason: "Missing leads.manage or campaigns.manage permission.",
+        };
+      }
+      return { allowed: true, reason: "Permitted autonomous intelligence action." };
+
+    case "drafting":
+    case "inbound_classification":
+      if (!params.policy.allow_autonomous_drafting) {
+        return {
+          allowed: false,
+          reason: "Autonomous drafting is disabled by policy.",
+        };
+      }
+      if (
+        !hasPermission(params.roleKey, params.rolePermissions, "campaigns.manage") &&
+        !hasPermission(params.roleKey, params.rolePermissions, "leads.manage")
+      ) {
+        return {
+          allowed: false,
+          reason: "Missing campaigns.manage or leads.manage permission.",
+        };
+      }
+      return { allowed: true, reason: "Permitted autonomous drafting/triage action." };
+
+    case "outreach_send":
+      if (
+        params.policy.mode !== "policy_autonomous" ||
+        !params.policy.allow_autonomous_outreach_send
+      ) {
+        return {
+          allowed: false,
+          reason: "Autonomous outreach sending is not enabled in policy.",
+        };
+      }
+      if (!hasPermission(params.roleKey, params.rolePermissions, "campaigns.send")) {
+        return { allowed: false, reason: "Missing campaigns.send permission." };
+      }
+      return { allowed: true, reason: "Permitted autonomous outreach send." };
+
+    case "followup_send":
+      if (
+        params.policy.mode !== "policy_autonomous" ||
+        !params.policy.allow_autonomous_followup
+      ) {
+        return {
+          allowed: false,
+          reason: "Autonomous follow-up sending is not enabled in policy.",
+        };
+      }
+      if (!hasPermission(params.roleKey, params.rolePermissions, "campaigns.send")) {
+        return { allowed: false, reason: "Missing campaigns.send permission." };
+      }
+      return { allowed: true, reason: "Permitted autonomous follow-up send." };
+
+    case "routine_reply":
+      if (
+        params.policy.mode !== "policy_autonomous" ||
+        !params.policy.allow_autonomous_routine_reply
+      ) {
+        return {
+          allowed: false,
+          reason: "Autonomous routine reply sending is not enabled in policy.",
+        };
+      }
+      if (!hasPermission(params.roleKey, params.rolePermissions, "campaigns.send")) {
+        return { allowed: false, reason: "Missing campaigns.send permission." };
+      }
+      return { allowed: true, reason: "Permitted autonomous routine reply." };
+  }
+}
+
+export async function countOrgOutboundEmailsToday(
+  supabase: SupabaseClient,
+  organisationId: string
+): Promise<number> {
+  const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+  const { count } = await supabase
+    .from("outreach_messages")
+    .select("id", { count: "exact", head: true })
+    .eq("organisation_id", organisationId)
+    .eq("direction", "outbound")
+    .eq("status", "sent")
+    .gte("sent_at", since);
+
+  return count ?? 0;
 }
 
 export async function getEffectiveAutonomyPolicy(
@@ -151,6 +396,8 @@ function normalizePolicyRow(row: Record<string, unknown>): AutonomyPolicyRecord 
   return {
     ...(row as unknown as AutonomyPolicyRecord),
     max_emails_per_assignment: Number(row.max_emails_per_assignment ?? 15),
+    max_emails_per_day: Number(row.max_emails_per_day ?? 50),
+    max_followups_per_lead: Number(row.max_followups_per_lead ?? 2),
     min_compatibility_score: Number(row.min_compatibility_score ?? 65),
     min_email_confidence: Number(row.min_email_confidence ?? 0.6),
     require_human_approval_for: Array.isArray(row.require_human_approval_for)
@@ -158,6 +405,11 @@ function normalizePolicyRow(row: Record<string, unknown>): AutonomyPolicyRecord 
       : DEFAULT_AUTONOMY_POLICY_VALUES.require_human_approval_for,
     blocked_domains: Array.isArray(row.blocked_domains)
       ? (row.blocked_domains as string[]).map((d) => String(d).toLowerCase())
+      : [],
+    allowed_recipient_domains: Array.isArray(row.allowed_recipient_domains)
+      ? (row.allowed_recipient_domains as string[]).map((d) =>
+          String(d).toLowerCase()
+        )
       : [],
   };
 }
@@ -173,11 +425,14 @@ export async function upsertAutonomyPolicy(
     allow_autonomous_routine_reply?: boolean;
     allow_autonomous_followup?: boolean;
     max_emails_per_assignment?: number;
+    max_emails_per_day?: number;
+    max_followups_per_lead?: number;
     min_compatibility_score?: number;
     min_email_confidence?: number;
     require_verified_email_source?: boolean;
     require_human_approval_for?: string[];
     blocked_domains?: string[];
+    allowed_recipient_domains?: string[];
   }
 ): Promise<AutonomyPolicyRecord> {
   const canManage =
@@ -213,6 +468,10 @@ export async function upsertAutonomyPolicy(
       input.allow_autonomous_followup ?? current.allow_autonomous_followup,
     max_emails_per_assignment:
       input.max_emails_per_assignment ?? current.max_emails_per_assignment,
+    max_emails_per_day:
+      input.max_emails_per_day ?? current.max_emails_per_day,
+    max_followups_per_lead:
+      input.max_followups_per_lead ?? current.max_followups_per_lead,
     min_compatibility_score:
       input.min_compatibility_score ?? current.min_compatibility_score,
     min_email_confidence:
@@ -225,6 +484,9 @@ export async function upsertAutonomyPolicy(
     blocked_domains: (input.blocked_domains ?? current.blocked_domains).map(
       (d) => d.trim().toLowerCase()
     ),
+    allowed_recipient_domains: (
+      input.allowed_recipient_domains ?? current.allowed_recipient_domains
+    ).map((d) => d.trim().toLowerCase()),
     updated_by: ctx.user.id,
   };
 
@@ -266,9 +528,12 @@ export async function upsertAutonomyPolicy(
     resourceType: "autonomy_policies",
     resourceId: String(savedRow?.id ?? ""),
     details: {
+      project_id: payload.project_id,
       mode: payload.mode,
       allow_autonomous_outreach_send: payload.allow_autonomous_outreach_send,
       allow_autonomous_routine_reply: payload.allow_autonomous_routine_reply,
+      allow_autonomous_followup: payload.allow_autonomous_followup,
+      max_emails_per_day: payload.max_emails_per_day,
     },
   });
 
@@ -282,7 +547,7 @@ export interface OutboundDecisionResult {
 }
 
 /**
- * Deterministic policy & permission evaluator for external outreach actions.
+ * Deterministic policy & permission evaluator for external outreach & follow-up sends.
  * Consequential send decisions never depend solely on LLM judgment.
  */
 export function evaluateOutboundActionDecision(params: {
@@ -304,21 +569,21 @@ export function evaluateOutboundActionDecision(params: {
   >;
   message: Pick<OutreachMessageRecord, "subject" | "body_text" | "recipient_email">;
   emailsSentInAssignment: number;
+  emailsSentTodayInOrg?: number;
   hasConnectedEmailAccount: boolean;
+  actionClass?: "outreach_send" | "followup_send";
 }): OutboundDecisionResult {
-  const recipient = (
-    params.message.recipient_email ||
-    params.lead.public_email ||
-    ""
-  )
-    .trim()
-    .toLowerCase();
+  const recipientCheck = validateOutreachRecipient({
+    email: params.message.recipient_email || params.lead.public_email,
+    blockedDomains: params.policy.blocked_domains,
+    allowedDomains: params.policy.allowed_recipient_domains,
+  });
 
-  if (!recipient || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
+  if (!recipientCheck.valid || !recipientCheck.normalized) {
     return {
       decision: "skip",
-      reason: `Skipped ${params.lead.company_name}: no verified public email address available.`,
-      riskCategory: "missing_verified_recipient",
+      reason: `Skipped ${params.lead.company_name}: ${recipientCheck.reason}`,
+      riskCategory: recipientCheck.code?.toLowerCase() ?? "invalid_recipient",
     };
   }
 
@@ -330,19 +595,10 @@ export function evaluateOutboundActionDecision(params: {
     };
   }
 
-  const domain = extractDomainFromEmail(recipient);
-  if (domain && params.policy.blocked_domains.includes(domain)) {
-    return {
-      decision: "skip",
-      reason: `Skipped ${recipient}: domain "${domain}" is in the organisation blocked_domains policy.`,
-      riskCategory: "blocked_domain",
-    };
-  }
-
   if (params.policy.require_verified_email_source && !params.lead.email_source) {
     return {
       decision: "queue_approval",
-      reason: `Queued for human review: ${recipient} lacks a recorded verified source URL.`,
+      reason: `Queued for human review: ${recipientCheck.normalized} lacks a recorded verified source URL.`,
       riskCategory: "unverified_email_source",
     };
   }
@@ -373,30 +629,36 @@ export function evaluateOutboundActionDecision(params: {
     };
   }
 
+  if (
+    typeof params.emailsSentTodayInOrg === "number" &&
+    params.emailsSentTodayInOrg >= params.policy.max_emails_per_day
+  ) {
+    return {
+      decision: "queue_approval",
+      reason: `Organisation daily send limit reached (${params.emailsSentTodayInOrg}/${params.policy.max_emails_per_day}); queued for human approval.`,
+      riskCategory: "org_daily_rate_limit",
+    };
+  }
+
   const sensitive = detectSensitiveEscalation(
-    `${params.message.subject}\n${params.message.body_text}`
+    `${params.message.subject}\n${params.message.body_text}`,
+    params.policy.require_human_approval_for
   );
   if (sensitive.isSensitive) {
     return {
       decision: "queue_approval",
-      reason: `Contains sensitive commitments (${sensitive.categories.join(", ")}); human approval required.`,
+      reason: `Contains sensitive or consequential topic (${sensitive.categories.join(", ")}); human approval required.`,
       riskCategory: sensitive.categories[0] ?? "sensitive_disclosure",
     };
   }
 
-  const canSendPermission = hasPermission(
-    params.roleKey,
-    params.rolePermissions,
-    "campaigns.send"
-  );
-  if (!canSendPermission) {
-    return {
-      decision: "queue_approval",
-      reason:
-        "Assignment creator lacks campaigns.send permission; queued for an authorised approver.",
-      riskCategory: "permission_required",
-    };
-  }
+  const actionClass = params.actionClass ?? "outreach_send";
+  const permCheck = assertAutonomousActionAllowed({
+    policy: params.policy,
+    actionClass,
+    roleKey: params.roleKey,
+    rolePermissions: params.rolePermissions,
+  });
 
   if (!params.hasConnectedEmailAccount || !params.assignment.email_account_id) {
     return {
@@ -408,16 +670,16 @@ export function evaluateOutboundActionDecision(params: {
   }
 
   const autoSendAuthorised =
-    params.policy.mode === "policy_autonomous" &&
-    params.policy.allow_autonomous_outreach_send &&
+    permCheck.allowed &&
     params.assignment.autonomy_mode === "policy_autonomous" &&
     params.assignment.allow_auto_send;
 
   if (!autoSendAuthorised) {
     return {
       decision: "queue_approval",
-      reason:
-        "Supervised autonomy mode: personalised draft prepared and queued for human sign-off prior to sending.",
+      reason: permCheck.allowed
+        ? "Supervised assignment mode: personalised draft prepared and queued for human sign-off prior to sending."
+        : `${permCheck.reason} Draft queued for human review.`,
       riskCategory: "external_outreach_send",
     };
   }
@@ -425,8 +687,9 @@ export function evaluateOutboundActionDecision(params: {
   return {
     decision: "execute_now",
     reason:
-      "Authorised by policy_autonomous mode, RBAC campaigns.send, verified email source, and compatibility thresholds.",
-    riskCategory: "routine_outreach",
+      "Authorised by policy_autonomous mode, RBAC campaigns.send, recipient validation, rate caps, and verified email source.",
+    riskCategory:
+      actionClass === "followup_send" ? "routine_followup" : "routine_outreach",
   };
 }
 

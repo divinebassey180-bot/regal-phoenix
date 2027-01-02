@@ -8,6 +8,7 @@ import {
 } from "@/lib/supabase/admin";
 import {
   createAutonomousAssignment,
+  getGovernanceSummary,
   listAutonomousOverview,
   runAssignmentWorkerLoop,
 } from "@/server/autonomous/orchestrator";
@@ -22,9 +23,13 @@ export async function GET(
     const projectId = request.nextUrl.searchParams.get("project_id");
     const status = request.nextUrl.searchParams.get("status");
 
-    const overview = await listAutonomousOverview(ctx, { projectId, status });
+    const [overview, governance] = await Promise.all([
+      listAutonomousOverview(ctx, { projectId, status }),
+      getGovernanceSummary(ctx, projectId),
+    ]);
     return NextResponse.json({
       ...overview,
+      governance,
       readiness: {
         searchProvider: process.env.TAVILY_API_KEY
           ? "tavily"

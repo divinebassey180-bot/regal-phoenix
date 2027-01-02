@@ -1,9 +1,9 @@
 # LEADHUNTR X — Build Status & Audit Checkpoint
 
-**Current Phase:** Phase 4 — Persistent Inbox Monitoring (Complete — awaiting user approval for Phase 5)  
-**Previous Checkpoint:** `161ee4d` (Phase 3)  
+**Current Phase:** Phase 5 — Autonomy Policies and Human Oversight (Complete — awaiting user approval for Phase 6)  
+**Previous Checkpoint:** `ad7969a` (Phase 4)  
 **Live Deployment:** `https://regal-intelligence.vercel.app` (`prj_csAMyCeCNENWXY83yqKeQuAfaaVq`)  
-**Supabase Project:** `zokqiscwupvvvrqikuwk` (Migrations `0001`–`0016` applied; `0015` & `0016` tracked via `apply_migration`)
+**Supabase Project:** `zokqiscwupvvvrqikuwk` (Migrations `0001`–`0017` applied; `0015`–`0017` tracked via `apply_migration`)
 
 ---
 
@@ -19,39 +19,35 @@
 - **Campaigns, Gmail & Google Sheets (`0010`–`0011`):** Encrypted Google OAuth (`AES-256-GCM`), Gmail draft creation/sending with idempotency keys & immutable `activity_logs`, Google Sheets import/mapping/export, CSV export, and reporting dashboards.
 - **Grants & Writing Intelligence (`0012`–`0014`):** Screenshot ingestion + Vision OCR, question extraction, evidence citations, missing-info resolution, consistency audit, 15-dimension writing profile analysis, and 6-tier style resolver.
 - **Native Autonomous Operations Engine (`0015` — Phase 3):** DAG task planner, deterministic outbound guardrails, atomic lease worker loop, retry backoff, Next.js `after()` background continuation, approval queue, and `/workspace/[orgSlug]/autonomous` console.
-- **Persistent Gmail Inbox Monitoring (`0016` — Phase 4):**
-  - Persistent database tables `gmail_watch_subscriptions` (`pubsub_push` / `polling`, `last_history_id`, `watch_expires_at`, `consecutive_failures`) and idempotent `gmail_push_events` (`pubsub_message_id` unique constraint) plus unique inbound message dedup index (`outreach_messages_org_dir_gmail_msg_uidx`) and `email_events.assignment_id` linkage.
-  - Gmail Adapter extensions (`src/server/email/gmail-adapter.ts`): `watchGmailInbox`, `stopGmailWatch`, `getGmailProfile`, `listGmailHistoryMessages` (with `HistoryIdExpiredError` 404 detection), `decodePubSubPushNotification`, and RFC `Message-ID`/`In-Reply-To` extraction.
-  - Persistent Inbox Monitor Engine (`src/server/email/inbox-monitor.ts`):
-    - Thread-first correlation (`gmailThreadId` -> `outreach_messages`, fallback to `leads.public_email`) and assignment linkage (`autonomous_assignments.campaign_id`).
-    - Automatic cancellation of obsolete pending `follow_up_tasks` (`follow_up_cancelled` event) and rejection marking on opt-outs/negative replies.
-    - Deterministic `evaluateInboundReplyPolicy` with automated sender filtering (`noreply@`, `mailer-daemon@`), loop protection (`<= 2` auto-replies per thread), sensitive escalation detection (`escalation_decision`), supervised draft queueing (`send_routine_reply`), and policy-authorised automatic routine replies (`auto_reply_sent` with `idempotency_key: auto-reply:<id>`).
-    - `runScheduledInboxMaintenance` renewing Pub/Sub watches expiring within 24h and executing resilient incremental polling across all connected Gmail accounts inside `GET /api/cron/orchestrator`.
-  - Authenticated Pub/Sub push webhook (`POST /api/webhooks/gmail/push`) + workspace Watch & Delta Sync routes (`GET/POST /api/workspace/[orgSlug]/email/watch`, upgraded `POST /api/workspace/[orgSlug]/email/inbound`) + Persistent Inbox Monitor controls in `CampaignsClient.tsx`.
+- **Persistent Gmail Inbox Monitoring (`0016` — Phase 4):** Persistent `gmail_watch_subscriptions` (`pubsub_push` / `polling`), idempotent `gmail_push_events`, thread-first + assignment correlation, auto follow-up cancellation, authenticated Pub/Sub push webhook (`POST /api/webhooks/gmail/push`), Watch & Delta Sync routes, and `runScheduledInboxMaintenance` cron maintenance.
+- **Autonomy Policies & Human Oversight (`0017` — Phase 5):**
+  - Deterministic RBAC & policy action gate (`assertAutonomousActionAllowed`) covering `research`, `analysis`, `planning`, `reporting`, `drafting`, `outreach_send`, `followup_send`, `inbound_classification`, and `routine_reply`.
+  - Mandatory escalation category detection (`financial_commitment`, `contract`, `legal_obligation`, `significant_negotiation`, `sensitive_disclosure`, `unusual_request`, `high_impact_decision`, `uncertain_communication`, `partnership_confirmation`, `external_outreach_send`).
+  - Recipient domain validation (`validateOutreachRecipient` blocking malformed, reserved TLDs, synthetic/disposable domains, org `blocked_domains`, and enforcing `allowed_recipient_domains` allowlists).
+  - Hard organisation-wide daily outbound rate caps (`max_emails_per_day`, checked via `countOrgOutboundEmailsToday` in both autonomous execution and human approval execution) and per-lead follow-up caps (`max_followups_per_lead`).
+  - Enhanced human oversight engine (`decideApprovalItem` supporting inline subject/body editing before send via `editOutreachDraft`, `send_outreach_email`, `send_followup_email`, `send_routine_reply`, `escalation_decision`, follow-up task sync, and task checkpointing; `batchDecideApprovalItems` for sequential batch decisions; `getGovernanceSummary` for live quota & audit telemetry).
+  - Autonomous Console oversight & policy UI (`AutonomousConsoleClient.tsx`) with status filters, multi-select batch approve/reject, inline draft & note editor, project-scoped vs org-default policy editor, 8 escalation category toggles, daily send quota telemetry, and recent governance audit trail.
 
-### B. Remaining Gaps (Phases 5–8)
-1. **Autonomy Policies & Human Oversight UI Refinement (Phase 5):** Full cross-module escalation visibility, policy audit reporting, and granular override/cancellation ergonomics across campaigns, follow-ups, and autonomous ops.
-2. **Persistent Memory & Execution Recovery Verification (Phase 6):** Expanded multi-step interruption recovery tests, checkpoint replay diagnostics, and idempotent send recovery validation.
-3. **Environment Variables for Full Live Background Push & Polling:**
-   - Optional Google Pub/Sub push requires `GMAIL_PUBSUB_TOPIC`, `GMAIL_PUBSUB_VERIFICATION_TOKEN` (`>= 16` chars), and `SUPABASE_SERVICE_ROLE_KEY`; without `GMAIL_PUBSUB_TOPIC`, the monitor cleanly falls back to resilient `historyId` polling via Cron + UI/assignment ticks.
+### B. Remaining Gaps (Phases 6–8)
+1. **Persistent Memory & Execution Recovery Verification (Phase 6):** Expanded multi-step interruption recovery tests, checkpoint replay diagnostics, and idempotent send recovery validation.
+2. **End-to-End Acceptance Testing (Phase 7):** Controlled end-to-end test assignment verification across MedixDeck research, personalised outreach, inbox reply handling, escalation queuing, recovery, and reporting.
+3. **Production Quality & Security Review (Phase 8):** Full production security audit, route/auth checks, and responsive Android viewport QA pass.
 
-### C. Completed Work (Phase 4)
-- Applied SQL migration `supabase/migrations/0016_phase4_inbox_monitoring.sql` via Supabase `apply_migration`.
-- Added Gmail watch/history/Pub/Sub helpers to `src/server/email/gmail-adapter.ts` and types to `src/types/platform.ts`.
-- Upgraded `processInboundEmail` & `syncGmailInbox` in `src/server/campaigns/service.ts` with dedup, thread-first + assignment correlation, and auto follow-up cancellation.
-- Created `src/server/email/inbox-monitor.ts` and wired `syncAccountInboxPersistent` into `src/server/autonomous/executor.ts`.
-- Added `POST /api/webhooks/gmail/push`, `GET/POST /api/workspace/[orgSlug]/email/watch`, integrated `runScheduledInboxMaintenance` into `GET /api/cron/orchestrator`, and updated `/api/health`.
-- Surfaced Persistent Inbox Monitor status, `historyId` cursor, Activate/Renew/Pause actions, and delta telemetry in `CampaignsClient.tsx` + `src/app/workspace/[orgSlug]/campaigns/page.tsx`.
-- Added automated test suite `src/server/__tests__/phase4-inbox-monitoring.test.ts` and Pub/Sub webhook token check in `src/server/__tests__/phase9-readiness.test.ts`.
+### C. Completed Work (Phase 5)
+- Applied SQL migration `supabase/migrations/0017_phase5_policies_oversight.sql` via Supabase `apply_migration` (`max_emails_per_day`, `max_followups_per_lead`, `allowed_recipient_domains`, daily outbound index, risk queue index, expiry timestamp).
+- Updated `AutonomyPolicyRecord` in `src/types/platform.ts` and schemas (`decideApprovalSchema`, `batchDecideApprovalSchema`, `updateAutonomyPolicySchema`) in `src/lib/validation/autonomous.ts`.
+- Hardened `src/server/autonomous/decision-engine.ts` with `validateOutreachRecipient`, `assertAutonomousActionAllowed`, `countOrgOutboundEmailsToday`, all escalation categories, and org daily rate cap checks in `evaluateOutboundActionDecision`.
+- Wired daily caps & `max_followups_per_lead` + idempotent follow-up sends/approval queueing into `src/server/autonomous/executor.ts`.
+- Upgraded `src/server/autonomous/orchestrator.ts` (`decideApprovalItem`, `batchDecideApprovalItems`, `getGovernanceSummary`).
+- Updated `/api/workspace/[orgSlug]/autonomous/route.ts`, `/api/workspace/[orgSlug]/autonomous/approvals/[approvalId]/route.ts`, added `/api/workspace/[orgSlug]/autonomous/approvals/route.ts`, and updated `src/app/workspace/[orgSlug]/autonomous/page.tsx` + `src/components/workspace/AutonomousConsoleClient.tsx`.
+- Added automated test suite `src/server/__tests__/phase5-policies-oversight.test.ts`.
 
-### D. Verification Results (Phase 4)
-- `npm test`: **89/89 passed** across **27 suites** (`0` failed, `0` skipped).
+### D. Verification Results (Phase 5)
+- `npm test`: **94/94 passed** across **28 suites** (`0` failed, `0` skipped).
 - `npx tsc --noEmit`: **0 errors**.
 - `npm run lint`: **0 errors/warnings**.
-- `npm run build`: **Succeeded** cleanly (Next.js 16.5.3 Turbopack).
-- Live local endpoint verification (`next start` on port `3103`): `GET /api/health` -> `200 healthy`, `POST /api/webhooks/gmail/push` -> `503` (fail-closed when token unset), `GET /api/workspace/medixdeck/email/watch` -> `401` unauthenticated.
+- `npm run build`: **Succeeded cleanly** (Next.js 16.5.3 Turbopack).
 - CSS check: `ZERO_FIXED_VH_VERIFIED`.
-- Limitation noted: Live Google Pub/Sub `users.watch` push against Gmail OAuth could not run end-to-end in the sandbox without `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`/`GMAIL_PUBSUB_TOPIC` and an interactive Gmail OAuth grant; verified via unit/policy tests, schema application, build compilation, and webhook fail-closed runtime tests.
 
 ### E. Next Exact Implementation Step
-Await user approval of completed **Phase 4**, then execute **Phase 5 — Autonomy Policies and Human Oversight** (comprehensive role-based execution policies, approval queue SLA/filtering & escalation routing across outreach/replies/follow-ups, rate limits, recipient validation, and campaign/assignment cancellation controls).
+Await user approval of completed **Phase 5**, then execute **Phase 6 — Persistent Memory and Execution Recovery** (expanded checkpoint replay, interrupted worker recovery guarantees, idempotent external operation verification, and Phase 6 recovery tests).

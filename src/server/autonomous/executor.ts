@@ -19,6 +19,7 @@ import {
 } from "@/server/leads/service";
 import { recordActivityLog, recordAuditLog } from "@/server/security/audit";
 import {
+  countOrgOutboundEmailsToday,
   evaluateOutboundActionDecision,
   getEffectiveAutonomyPolicy,
 } from "@/server/autonomous/decision-engine";
@@ -768,6 +769,10 @@ export async function executeAutonomousTaskStep(params: {
 
       const sentIds = new Set<string>(memory.sentMessageIds);
       const approvalIds = new Set<string>(memory.approvalIds);
+      let emailsSentTodayInOrg = await countOrgOutboundEmailsToday(
+        ctx.supabase,
+        ctx.organisation.id
+      );
       let queuedApprovalsNow = 0;
       let sentNow = 0;
       let gmailDraftsSynced = 0;
@@ -795,7 +800,9 @@ export async function executeAutonomousTaskStep(params: {
           lead,
           message: msg,
           emailsSentInAssignment: sentIds.size,
+          emailsSentTodayInOrg,
           hasConnectedEmailAccount: Boolean(emailAccount),
+          actionClass: "outreach_send",
         });
 
         if (decision.decision === "skip") {
@@ -877,6 +884,7 @@ export async function executeAutonomousTaskStep(params: {
           sentIds.add(sendRes.message.id);
           if (!sendRes.duplicatePrevented) {
             sentNow += 1;
+            emailsSentTodayInOrg += 1;
           }
         }
       }
@@ -990,9 +998,17 @@ export async function executeAutonomousTaskStep(params: {
       const campaignId = assignment.campaign_id || memory.campaignId;
       let cancelledReplied = 0;
       let dueFollowupsEvaluated = 0;
+      let followupsSentNow = 0;
+      let followupsQueued = 0;
 
       if (campaignId) {
-        const detail = await getCampaignDetail(ctx, campaignId);
+        const [detail, emailAccount, initialDailySent] = await Promise.all([
+          getCampaignDetail(ctx, campaignId),
+          resolveDefaultConnectedEmailAccount(ctx, assignment.email_account_id),
+          countOrgOutboundEmailsToday(ctx.supabase, ctx.organisation.id),
+        ]);
+        let emailsSentTodayInOrg = initialDailySent;
+
         const repliedOrDeclinedLeadIds = new Set(
           detail.campaignLeads
             .filter((cl) =>
@@ -1015,8 +1031,126 @@ export async function executeAutonomousTaskStep(params: {
             cancelledReplied += 1;
             continue;
           }
-          if (Date.parse(fu.due_at) <= nowMs) {
-            dueFollowupsEvaluated += 1;
+
+          if (Date.parse(fu.due_at) > nowMs || !fu.lead_id) continue;
+          dueFollowupsEvaluated += 1;
+
+          const cl = detail.campaignLeads.find((c) => c.lead_id === fu.lead_id);
+          const lead = cl?.lead;
+          if (!cl || !lead) continue;
+
+          const sentToLeadCount = detail.messages.filter(
+            (m) =>
+              m.direction === "outbound" &&
+              m.status === "sent" &&
+              m.lead_id === lead.id
+          ).length;
+
+          if (sentToLeadCount >= policy.max_followups_per_lead + 1) {
+            await ctx.supabase
+              .from("follow_up_tasks")
+              .update({
+                status: "completed",
+                notes: `Follow-up limit reached (${policy.max_followups_per_lead} per lead).`,
+              })
+              .eq("id", fu.id);
+            continue;
+          }
+
+          const existingUnsent = detail.messages.find(
+            (m) =>
+              m.direction === "outbound" &&
+              m.lead_id === lead.id &&
+              ["draft", "gmail_draft_created", "approved"].includes(m.status)
+          );
+
+          const draft =
+            existingUnsent ??
+            (await generateOutreachDraft(ctx, campaignId, {
+              campaignLeadId: cl.id,
+              emailAccountId: emailAccount?.id ?? assignment.email_account_id,
+              instructions: `Concise follow-up for unanswered outreach. Context: ${fu.notes || fu.title}`,
+            }));
+
+          const decision = evaluateOutboundActionDecision({
+            policy,
+            assignment: {
+              ...assignment,
+              email_account_id: emailAccount?.id ?? assignment.email_account_id,
+            },
+            roleKey: ctx.role.key,
+            rolePermissions: ctx.role.permissions,
+            lead,
+            message: draft,
+            emailsSentInAssignment:
+              memory.sentMessageIds.length + followupsSentNow,
+            emailsSentTodayInOrg,
+            hasConnectedEmailAccount: Boolean(emailAccount),
+            actionClass: "followup_send",
+          });
+
+          if (decision.decision === "skip") {
+            await ctx.supabase
+              .from("follow_up_tasks")
+              .update({ status: "cancelled", notes: decision.reason })
+              .eq("id", fu.id);
+            continue;
+          }
+
+          if (decision.decision === "execute_now" && emailAccount) {
+            if (draft.status !== "approved") {
+              await approveOutreachMessage(ctx, draft.id);
+            }
+            const sent = await sendOutreachMessageConfirmed(ctx, draft.id, {
+              emailAccountId: emailAccount.id,
+              confirm_send: true,
+              idempotency_key: `auto-followup:${fu.id}:${draft.id}`,
+            });
+            await ctx.supabase
+              .from("follow_up_tasks")
+              .update({
+                status: "completed",
+                notes: `Sent autonomous follow-up (${sent.message.gmail_message_id ?? sent.message.id}).`,
+              })
+              .eq("id", fu.id);
+            if (!sent.duplicatePrevented) {
+              followupsSentNow += 1;
+              emailsSentTodayInOrg += 1;
+            }
+          } else {
+            const idemKey = `approval-followup:${fu.id}:${draft.id}`;
+            const { data: dupApp } = await ctx.supabase
+              .from("autonomous_approval_queue")
+              .select("id")
+              .eq("idempotency_key", idemKey)
+              .maybeSingle();
+
+            if (!dupApp) {
+              await ctx.supabase.from("autonomous_approval_queue").insert({
+                organisation_id: ctx.organisation.id,
+                project_id: assignment.project_id,
+                assignment_id: assignment.id,
+                task_id: task.id,
+                action_type: "send_followup_email",
+                risk_category: decision.riskCategory,
+                title: `Approve follow-up to ${lead.company_name}`,
+                summary: `${decision.reason} Recipient: ${draft.recipient_email ?? "Unknown"}`,
+                payload: {
+                  outreach_message_id: draft.id,
+                  follow_up_task_id: fu.id,
+                  campaign_id: campaignId,
+                  lead_id: lead.id,
+                  email_account_id: emailAccount?.id ?? null,
+                  recipient_email: draft.recipient_email,
+                  subject: draft.subject,
+                  body_preview: draft.body_text.slice(0, 600),
+                },
+                status: "pending",
+                requested_by: ctx.user.id,
+                idempotency_key: idemKey,
+              });
+              followupsQueued += 1;
+            }
           }
         }
       }
@@ -1029,13 +1163,20 @@ export async function executeAutonomousTaskStep(params: {
         checkpointKey: `task:${task.task_key}:completed`,
         phase: "followups",
         decisionType: "followups_evaluated",
-        stateSnapshot: { cancelledReplied, dueFollowupsEvaluated },
+        stateSnapshot: {
+          cancelledReplied,
+          dueFollowupsEvaluated,
+          followupsSentNow,
+          followupsQueued,
+        },
       });
 
       return {
         output: {
           cancelled_obsolete: cancelledReplied,
           due_followups_evaluated: dueFollowupsEvaluated,
+          followups_sent_now: followupsSentNow,
+          followups_queued: followupsQueued,
         },
       };
     }

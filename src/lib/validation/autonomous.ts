@@ -41,6 +41,16 @@ export const decideApprovalSchema = z.object({
   note: z.string().trim().max(1000).optional().default(""),
   executeNow: z.boolean().optional().default(true),
   emailAccountId: z.string().uuid().nullable().optional(),
+  editedSubject: z.string().trim().min(1).max(300).optional(),
+  editedBodyText: z.string().trim().min(1).max(20000).optional(),
+});
+
+export const batchDecideApprovalSchema = z.object({
+  approvalIds: z.array(z.string().uuid()).min(1).max(50),
+  decision: z.enum(["approved", "rejected"]),
+  note: z.string().trim().max(1000).optional().default(""),
+  executeNow: z.boolean().optional().default(true),
+  emailAccountId: z.string().uuid().nullable().optional(),
 });
 
 export const updateAutonomyPolicySchema = z.object({
@@ -52,9 +62,12 @@ export const updateAutonomyPolicySchema = z.object({
   allow_autonomous_routine_reply: z.boolean().optional(),
   allow_autonomous_followup: z.boolean().optional(),
   max_emails_per_assignment: z.number().int().min(0).max(200).optional(),
+  max_emails_per_day: z.number().int().min(0).max(1000).optional(),
+  max_followups_per_lead: z.number().int().min(0).max(10).optional(),
   min_compatibility_score: z.number().min(0).max(100).optional(),
   min_email_confidence: z.number().min(0).max(1).optional(),
   require_verified_email_source: z.boolean().optional(),
   require_human_approval_for: z.array(z.string().trim().min(1).max(80)).optional(),
   blocked_domains: z.array(z.string().trim().min(2).max(120)).optional(),
+  allowed_recipient_domains: z.array(z.string().trim().min(2).max(120)).optional(),
 });

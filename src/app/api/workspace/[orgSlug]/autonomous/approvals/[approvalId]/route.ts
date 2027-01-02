@@ -19,6 +19,8 @@ export async function POST(
       note: parsed.note,
       executeNow: parsed.executeNow,
       emailAccountId: parsed.emailAccountId,
+      editedSubject: parsed.editedSubject,
+      editedBodyText: parsed.editedBodyText,
     });
 
     return NextResponse.json({ approval });

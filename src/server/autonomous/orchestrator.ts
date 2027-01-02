@@ -8,13 +8,16 @@ import {
 } from "@/server/auth/context";
 import {
   approveOutreachMessage,
+  editOutreachDraft,
   sendOutreachMessageConfirmed,
 } from "@/server/campaigns/service";
 import { recordActivityLog, recordAuditLog } from "@/server/security/audit";
 import { hasPermission } from "@/server/security/rbac";
 import {
   computeReadyTaskKeys,
+  countOrgOutboundEmailsToday,
   getEffectiveAutonomyPolicy,
+  validateOutreachRecipient,
 } from "@/server/autonomous/decision-engine";
 import {
   buildWorkerWorkspaceContext,
@@ -643,6 +646,8 @@ export async function decideApprovalItem(
     note?: string;
     executeNow?: boolean;
     emailAccountId?: string | null;
+    editedSubject?: string;
+    editedBodyText?: string;
   }
 ): Promise<AutonomousApprovalQueueRecord> {
   const canApprove =
@@ -673,35 +678,138 @@ export async function decideApprovalItem(
   const now = new Date().toISOString();
   let finalStatus: AutonomousApprovalQueueRecord["status"] = input.decision;
   let decisionNote = input.note ?? "";
+  const payload = (item.payload ?? {}) as Record<string, unknown>;
+  const updatedPayload: Record<string, unknown> = { ...payload };
+
+  const messageId =
+    typeof payload.outreach_message_id === "string"
+      ? payload.outreach_message_id
+      : null;
+  const followUpTaskId =
+    typeof payload.follow_up_task_id === "string"
+      ? payload.follow_up_task_id
+      : null;
+  const recipientEmail =
+    typeof payload.recipient_email === "string" ? payload.recipient_email : null;
+  const accountId =
+    input.emailAccountId ||
+    (typeof payload.email_account_id === "string"
+      ? payload.email_account_id
+      : null);
+
+  const hasDraftEdit = Boolean(
+    input.editedSubject?.trim() || input.editedBodyText?.trim()
+  );
+
+  if (input.decision === "approved" && hasDraftEdit) {
+    if (messageId) {
+      const { data: existingMsg } = await ctx.supabase
+        .from("outreach_messages")
+        .select("subject, body_text")
+        .eq("id", messageId)
+        .eq("organisation_id", ctx.organisation.id)
+        .maybeSingle();
+
+      const nextSubject =
+        input.editedSubject?.trim() ||
+        existingMsg?.subject ||
+        (typeof payload.subject === "string" ? payload.subject : "Follow-up");
+      const nextBodyText =
+        input.editedBodyText?.trim() ||
+        existingMsg?.body_text ||
+        (typeof payload.body_preview === "string" ? payload.body_preview : "");
+
+      await editOutreachDraft(ctx, messageId, {
+        subject: nextSubject,
+        bodyText: nextBodyText,
+      });
+      updatedPayload.subject = nextSubject;
+      updatedPayload.body_preview = nextBodyText.slice(0, 600);
+      updatedPayload.edited_by_reviewer = true;
+    } else {
+      if (input.editedSubject?.trim()) {
+        updatedPayload.subject = input.editedSubject.trim();
+      }
+      if (input.editedBodyText?.trim()) {
+        updatedPayload.body_preview = input.editedBodyText.trim().slice(0, 600);
+      }
+      updatedPayload.edited_by_reviewer = true;
+    }
+  }
+
+  const isEmailExecutionAction =
+    item.action_type === "send_outreach_email" ||
+    item.action_type === "send_followup_email" ||
+    item.action_type === "send_routine_reply" ||
+    (item.action_type === "escalation_decision" && Boolean(messageId));
 
   if (
     input.decision === "approved" &&
     input.executeNow !== false &&
-    item.action_type === "send_outreach_email"
+    isEmailExecutionAction &&
+    messageId &&
+    accountId
   ) {
-    const payload = (item.payload ?? {}) as Record<string, unknown>;
-    const messageId =
-      typeof payload.outreach_message_id === "string"
-        ? payload.outreach_message_id
-        : null;
-    const accountId =
-      input.emailAccountId ||
-      (typeof payload.email_account_id === "string"
-        ? payload.email_account_id
-        : null);
+    const effectivePolicy = await getEffectiveAutonomyPolicy(
+      ctx.supabase,
+      ctx.organisation.id,
+      item.project_id
+    );
 
-    if (messageId && accountId) {
-      await approveOutreachMessage(ctx, messageId);
-      const sent = await sendOutreachMessageConfirmed(ctx, messageId, {
-        emailAccountId: accountId,
-        confirm_send: true,
-        idempotency_key: `approval-exec:${item.id}:${messageId}`,
+    if (recipientEmail) {
+      const recipientCheck = validateOutreachRecipient({
+        email: recipientEmail,
+        blockedDomains: effectivePolicy.blocked_domains,
+        allowedDomains: effectivePolicy.allowed_recipient_domains,
       });
-      finalStatus = "executed";
-      decisionNote = decisionNote
-        ? `${decisionNote} (Sent Gmail message ${sent.message.gmail_message_id ?? sent.message.id})`
-        : `Approved & sent via Gmail (${sent.message.gmail_message_id ?? sent.message.id})`;
+      if (!recipientCheck.valid) {
+        throw new ForbiddenError(
+          `Recipient validation blocked send: ${recipientCheck.reason}`
+        );
+      }
     }
+
+    const sentToday = await countOrgOutboundEmailsToday(
+      ctx.supabase,
+      ctx.organisation.id
+    );
+    if (sentToday >= effectivePolicy.max_emails_per_day) {
+      throw new ForbiddenError(
+        `Daily organisation outbound email limit reached (${sentToday}/${effectivePolicy.max_emails_per_day}). Raise max_emails_per_day in Autonomy Policy or retry tomorrow.`
+      );
+    }
+
+    await approveOutreachMessage(ctx, messageId);
+    const sent = await sendOutreachMessageConfirmed(ctx, messageId, {
+      emailAccountId: accountId,
+      confirm_send: true,
+      idempotency_key: `approval-exec:${item.id}:${messageId}`,
+    });
+    finalStatus = "executed";
+    decisionNote = decisionNote
+      ? `${decisionNote} (Sent Gmail message ${sent.message.gmail_message_id ?? sent.message.id})`
+      : `Approved & sent via Gmail (${sent.message.gmail_message_id ?? sent.message.id})`;
+
+    if (followUpTaskId) {
+      await ctx.supabase
+        .from("follow_up_tasks")
+        .update({
+          status: "completed",
+          notes: `Approved and sent via Gmail (${sent.message.gmail_message_id ?? sent.message.id}).`,
+        })
+        .eq("id", followUpTaskId)
+        .eq("organisation_id", ctx.organisation.id);
+    }
+  } else if (input.decision === "rejected" && followUpTaskId) {
+    await ctx.supabase
+      .from("follow_up_tasks")
+      .update({
+        status: "cancelled",
+        notes:
+          decisionNote || "Follow-up rejected during human oversight review.",
+      })
+      .eq("id", followUpTaskId)
+      .eq("organisation_id", ctx.organisation.id);
   }
 
   const { data: updated, error: updErr } = await ctx.supabase
@@ -711,6 +819,7 @@ export async function decideApprovalItem(
       decided_by: ctx.user.id,
       decided_at: now,
       decision_note: decisionNote,
+      payload: updatedPayload,
     })
     .eq("id", item.id)
     .eq("organisation_id", ctx.organisation.id)
@@ -722,6 +831,22 @@ export async function decideApprovalItem(
   }
 
   if (item.assignment_id) {
+    await saveTaskCheckpoint({
+      supabase: ctx.supabase,
+      organisationId: ctx.organisation.id,
+      assignmentId: item.assignment_id,
+      taskId: item.task_id ?? null,
+      checkpointKey: `approval:${item.id}:${finalStatus}`,
+      phase: "oversight",
+      decisionType: `approval_${finalStatus}`,
+      stateSnapshot: {
+        approval_id: item.id,
+        action_type: item.action_type,
+        risk_category: item.risk_category,
+        final_status: finalStatus,
+        edited: hasDraftEdit,
+      },
+    });
     await syncAssignmentAggregateState(ctx.supabase, item.assignment_id);
   }
 
@@ -733,9 +858,125 @@ export async function decideApprovalItem(
     resourceId: item.id,
     details: {
       action_type: item.action_type,
+      risk_category: item.risk_category,
+      edited: hasDraftEdit,
       note: decisionNote,
     },
   });
 
   return updated as AutonomousApprovalQueueRecord;
+}
+
+export async function batchDecideApprovalItems(
+  ctx: WorkspaceContext,
+  input: {
+    approvalIds: string[];
+    decision: "approved" | "rejected";
+    note?: string;
+    executeNow?: boolean;
+    emailAccountId?: string | null;
+  }
+): Promise<{
+  results: Array<{
+    approvalId: string;
+    ok: boolean;
+    approval?: AutonomousApprovalQueueRecord;
+    error?: string;
+  }>;
+  succeeded: number;
+  failed: number;
+}> {
+  const results: Array<{
+    approvalId: string;
+    ok: boolean;
+    approval?: AutonomousApprovalQueueRecord;
+    error?: string;
+  }> = [];
+
+  for (const approvalId of input.approvalIds) {
+    try {
+      const approval = await decideApprovalItem(ctx, approvalId, {
+        decision: input.decision,
+        note: input.note,
+        executeNow: input.executeNow,
+        emailAccountId: input.emailAccountId,
+      });
+      results.push({ approvalId, ok: true, approval });
+    } catch (err) {
+      results.push({
+        approvalId,
+        ok: false,
+        error:
+          err instanceof Error ? err.message : "Failed to process approval item.",
+      });
+    }
+  }
+
+  const succeeded = results.filter((r) => r.ok).length;
+  return {
+    results,
+    succeeded,
+    failed: results.length - succeeded,
+  };
+}
+
+export interface GovernanceAuditEntry {
+  id: string;
+  event_type: string;
+  resource_type: string | null;
+  resource_id: string | null;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface GovernanceSummary {
+  sentTodayInOrg: number;
+  maxEmailsPerDay: number;
+  remainingDailyQuota: number | null;
+  pendingApprovalsCount: number;
+  pendingByRisk: Record<string, number>;
+  recentAuditLogs: GovernanceAuditEntry[];
+}
+
+export async function getGovernanceSummary(
+  ctx: WorkspaceContext,
+  projectId?: string | null
+): Promise<GovernanceSummary> {
+  if (projectId) {
+    await requireProjectAccess(ctx, projectId);
+  }
+
+  const [policy, sentTodayInOrg, pendingRes, auditRes] = await Promise.all([
+    getEffectiveAutonomyPolicy(ctx.supabase, ctx.organisation.id, projectId),
+    countOrgOutboundEmailsToday(ctx.supabase, ctx.organisation.id),
+    ctx.supabase
+      .from("autonomous_approval_queue")
+      .select("id, risk_category")
+      .eq("organisation_id", ctx.organisation.id)
+      .eq("status", "pending"),
+    ctx.supabase
+      .from("audit_logs")
+      .select("id, event_type, resource_type, resource_id, details, created_at")
+      .eq("organisation_id", ctx.organisation.id)
+      .order("created_at", { ascending: false })
+      .limit(20),
+  ]);
+
+  if (pendingRes.error) throw new Error(pendingRes.error.message);
+  if (auditRes.error) throw new Error(auditRes.error.message);
+
+  const pendingByRisk: Record<string, number> = {};
+  for (const row of pendingRes.data ?? []) {
+    const risk = String(row.risk_category || "routine");
+    pendingByRisk[risk] = (pendingByRisk[risk] ?? 0) + 1;
+  }
+
+  return {
+    sentTodayInOrg,
+    maxEmailsPerDay: policy.max_emails_per_day,
+    remainingDailyQuota: Math.max(0, policy.max_emails_per_day - sentTodayInOrg),
+    pendingApprovalsCount: (pendingRes.data ?? []).length,
+    pendingByRisk,
+    recentAuditLogs: (auditRes.data ?? []) as GovernanceAuditEntry[],
+  };
 }
