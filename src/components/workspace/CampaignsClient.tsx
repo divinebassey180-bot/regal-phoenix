@@ -27,6 +27,7 @@ import type {
   EmailAccountRecord,
   EmailEventRecord,
   FollowUpTaskRecord,
+  GmailWatchSubscriptionRecord,
   GoogleOAuthConfigSummary,
   LeadRecord,
   OutreachMessageRecord,
@@ -51,6 +52,8 @@ export function CampaignsClient({
   initialCampaigns,
   initialEmailAccounts,
   initialFollowUps,
+  initialWatchSubscriptions = [],
+  pubsubConfigured = false,
   projects,
   playbooks,
   leads,
@@ -68,6 +71,8 @@ export function CampaignsClient({
   initialCampaigns: CampaignRecord[];
   initialEmailAccounts: EmailAccountRecord[];
   initialFollowUps: FollowUpTaskRecord[];
+  initialWatchSubscriptions?: GmailWatchSubscriptionRecord[];
+  pubsubConfigured?: boolean;
   projects: Project[];
   playbooks: PlaybookRecord[];
   leads: LeadRecord[];
@@ -88,6 +93,10 @@ export function CampaignsClient({
   );
   const [followUps, setFollowUps] =
     useState<FollowUpTaskRecord[]>(initialFollowUps);
+  const [watchSubscriptions, setWatchSubscriptions] = useState<
+    GmailWatchSubscriptionRecord[]
+  >(initialWatchSubscriptions);
+  const [managingWatch, setManagingWatch] = useState(false);
   const [selectedAccountId, setSelectedAccountId] = useState<string>(
     initialEmailAccounts.find((a) => a.status === "connected")?.id ?? ""
   );
@@ -316,7 +325,7 @@ export function CampaignsClient({
         body: JSON.stringify({
           mode: "sync_gmail",
           emailAccountId: selectedAccountId,
-          maxResults: 10,
+          maxResults: 15,
         }),
       });
       const json = await res.json();
@@ -327,13 +336,60 @@ export function CampaignsClient({
       }
       setSyncingGmail(false);
       setNotice(
-        `Synced Gmail inbox: inspected ${json.fetched} message(s), classified ${json.processed} new reply(s).`
+        `Inbox sync (${json.mode ?? "poll"}): inspected ${json.fetched}, processed ${json.processed} new reply(ies), auto-replied ${json.autoRepliesSent ?? 0}, queued ${json.approvalsQueued ?? 0} approval(s), escalated ${json.escalationsQueued ?? 0}.`
       );
       if (detail) await loadCampaign(detail.campaign.id);
       router.refresh();
     } catch {
       setError("Network error syncing Gmail.");
       setSyncingGmail(false);
+    }
+  }
+
+  async function handleWatchAction(action: "enable_or_renew" | "stop") {
+    if (!selectedAccountId) {
+      setError("Select a connected Gmail account first.");
+      return;
+    }
+    setManagingWatch(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/workspace/${orgSlug}/email/watch`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          emailAccountId: selectedAccountId,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Failed to update Gmail monitor subscription.");
+        setManagingWatch(false);
+        return;
+      }
+      if (json.subscription) {
+        setWatchSubscriptions((prev) => {
+          const others = prev.filter(
+            (s) => s.email_account_id !== json.subscription.email_account_id
+          );
+          return [json.subscription, ...others];
+        });
+      }
+      setManagingWatch(false);
+      setNotice(
+        action === "enable_or_renew"
+          ? `Persistent inbox monitor active (${json.subscription?.watch_mode ?? "polling"}${
+              json.subscription?.last_history_id
+                ? ` · historyId ${json.subscription.last_history_id}`
+                : ""
+            }).`
+          : "Paused Gmail watch subscription."
+      );
+    } catch {
+      setError("Network error managing Gmail watch subscription.");
+      setManagingWatch(false);
     }
   }
 
@@ -492,6 +548,73 @@ export function CampaignsClient({
                   {syncingGmail ? "Syncing..." : "Sync Inbox"}
                 </button>
               )}
+            </div>
+          )}
+
+          {selectedAccountId && (
+            <div className="border border-[var(--charcoal)] bg-[var(--obsidian)]/60 p-3.5 text-xs">
+              {(() => {
+                const activeSub = watchSubscriptions.find(
+                  (s) => s.email_account_id === selectedAccountId
+                );
+                return (
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold tracking-[0.12em] text-[var(--champagne)] uppercase">
+                        Persistent Inbox Monitor
+                      </span>
+                      <span className="border border-[var(--charcoal)] px-2 py-0.5 text-[10px] tracking-[0.08em] text-[var(--ivory)] uppercase">
+                        {activeSub
+                          ? `${activeSub.watch_mode} · ${activeSub.status}`
+                          : pubsubConfigured
+                            ? "Ready (Pub/Sub Push)"
+                            : "Ready (Resilient Polling)"}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[var(--muted-ivory)]/75">
+                      {activeSub?.last_history_id
+                        ? `Cursor historyId: ${activeSub.last_history_id}`
+                        : "No historyId cursor recorded yet."}
+                      {activeSub?.watch_expires_at
+                        ? ` · Watch expires ${new Date(
+                            activeSub.watch_expires_at
+                          ).toLocaleString()}`
+                        : ""}
+                    </p>
+                    {activeSub?.last_error && (
+                      <p className="text-[11px] text-red-300">
+                        Monitor error: {activeSub.last_error}
+                      </p>
+                    )}
+                    {canManage && (
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={managingWatch}
+                          onClick={() => handleWatchAction("enable_or_renew")}
+                          className="inline-flex min-h-[44px] items-center gap-1.5 border border-[var(--antique-gold)]/50 bg-[var(--antique-gold)]/10 px-3 py-1.5 text-[11px] text-[var(--champagne)] uppercase hover:bg-[var(--antique-gold)]/20 disabled:opacity-50"
+                        >
+                          {managingWatch
+                            ? "Updating..."
+                            : activeSub?.status === "active"
+                              ? "Renew Monitor"
+                              : "Activate Monitor"}
+                        </button>
+                        {activeSub && activeSub.status !== "inactive" && (
+                          <button
+                            type="button"
+                            disabled={managingWatch}
+                            onClick={() => handleWatchAction("stop")}
+                            className="inline-flex min-h-[44px] items-center border border-[var(--charcoal)] px-3 py-1.5 text-[11px] text-[var(--muted-ivory)] uppercase hover:border-red-500/40"
+                          >
+                            Pause Monitor
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           )}
         </div>

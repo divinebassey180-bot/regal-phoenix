@@ -601,7 +601,10 @@ export type EmailEventType =
   | "sent"
   | "send_failed"
   | "inbound_reply"
-  | "classified";
+  | "classified"
+  | "auto_reply_sent"
+  | "escalated"
+  | "follow_up_cancelled";
 
 export type InboundSentiment =
   | "positive"
@@ -614,6 +617,7 @@ export interface EmailEventRecord {
   id: string;
   organisation_id: string;
   campaign_id: string | null;
+  assignment_id?: string | null;
   lead_id: string | null;
   outreach_message_id: string | null;
   email_account_id: string | null;
@@ -1392,4 +1396,45 @@ export interface AutonomousApprovalQueueRecord {
   created_at: string;
   updated_at: string;
 }
+
+export type GmailWatchMode = "pubsub_push" | "polling";
+export type GmailWatchStatus =
+  | "inactive"
+  | "active"
+  | "expiring_soon"
+  | "expired"
+  | "error";
+
+export interface GmailWatchSubscriptionRecord {
+  id: string;
+  organisation_id: string;
+  email_account_id: string;
+  pubsub_topic: string | null;
+  watch_mode: GmailWatchMode;
+  status: GmailWatchStatus;
+  last_history_id: string | null;
+  watch_expires_at: string | null;
+  last_notification_at: string | null;
+  last_polled_at: string | null;
+  last_renewed_at: string | null;
+  consecutive_failures: number;
+  last_error: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GmailPushEventRecord {
+  id: string;
+  organisation_id: string | null;
+  email_account_id: string | null;
+  pubsub_message_id: string;
+  email_address: string;
+  history_id: string | null;
+  status: "received" | "processing" | "processed" | "failed" | "ignored";
+  messages_processed: number;
+  error_message: string | null;
+  received_at: string;
+  processed_at: string | null;
+}
+
 

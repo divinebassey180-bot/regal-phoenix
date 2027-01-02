@@ -10,8 +10,8 @@ import {
   getCampaignDetail,
   pushOutreachDraftToGmail,
   sendOutreachMessageConfirmed,
-  syncGmailInbox,
 } from "@/server/campaigns/service";
+import { syncAccountInboxPersistent } from "@/server/email/inbox-monitor";
 import { generateGeminiText } from "@/server/gemini/service";
 import {
   assessLeadCompatibility,
@@ -19,7 +19,6 @@ import {
 } from "@/server/leads/service";
 import { recordActivityLog, recordAuditLog } from "@/server/security/audit";
 import {
-  detectSensitiveEscalation,
   evaluateOutboundActionDecision,
   getEffectiveAutonomyPolicy,
 } from "@/server/autonomous/decision-engine";
@@ -924,70 +923,25 @@ export async function executeAutonomousTaskStep(params: {
         assignment.email_account_id
       );
 
+      let syncMode = "none";
       let fetched = 0;
       let processed = 0;
-      let escalated = 0;
-      let obsoleteFollowupsCancelled = 0;
+      let autoRepliesSent = 0;
+      let approvalsQueued = 0;
+      let escalationsQueued = 0;
 
       if (emailAccount) {
-        const syncRes = await syncGmailInbox(ctx, emailAccount.id, 15);
+        const syncRes = await syncAccountInboxPersistent({
+          ctx,
+          emailAccountId: emailAccount.id,
+          maxResults: 15,
+        });
+        syncMode = syncRes.mode;
         fetched = syncRes.fetched;
         processed = syncRes.processed;
-
-        for (const evt of syncRes.events) {
-          if (evt.lead_id) {
-            // Cancel pending follow-up tasks for leads that replied
-            const { data: cancelled } = await ctx.supabase
-              .from("follow_up_tasks")
-              .update({
-                status: "cancelled",
-                notes: "Cancelled automatically because inbound reply was detected.",
-              })
-              .eq("organisation_id", ctx.organisation.id)
-              .eq("lead_id", evt.lead_id)
-              .eq("status", "pending")
-              .select("id");
-            obsoleteFollowupsCancelled += cancelled?.length ?? 0;
-          }
-
-          const sensitive = detectSensitiveEscalation(
-            `${evt.recommended_draft_subject ?? ""} ${evt.intent ?? ""} ${evt.recommended_action ?? ""}`
-          );
-
-          if (sensitive.isSensitive || evt.sentiment === "objection") {
-            const escKey = `escalation:${assignment.id}:${evt.id}`;
-            const { data: existingEsc } = await ctx.supabase
-              .from("autonomous_approval_queue")
-              .select("id")
-              .eq("idempotency_key", escKey)
-              .maybeSingle();
-
-            if (!existingEsc) {
-              await ctx.supabase.from("autonomous_approval_queue").insert({
-                organisation_id: ctx.organisation.id,
-                project_id: assignment.project_id,
-                assignment_id: assignment.id,
-                task_id: task.id,
-                action_type: "escalation_decision",
-                risk_category:
-                  sensitive.categories[0] ?? "objection_or_escalation",
-                title: `Escalation review for inbound ${evt.sentiment} reply`,
-                summary: `Intent: ${evt.intent ?? "Unknown"} | Recommended: ${evt.recommended_action ?? "Human review"}`,
-                payload: {
-                  email_event_id: evt.id,
-                  lead_id: evt.lead_id,
-                  campaign_id: evt.campaign_id,
-                  recommended_subject: evt.recommended_draft_subject,
-                  recommended_body: evt.recommended_draft_body,
-                },
-                status: "pending",
-                requested_by: ctx.user.id,
-                idempotency_key: escKey,
-              });
-              escalated += 1;
-            }
-          }
-        }
+        autoRepliesSent = syncRes.autoRepliesSent;
+        approvalsQueued = syncRes.approvalsQueued;
+        escalationsQueued = syncRes.escalationsQueued;
       }
 
       await updateAssignmentMemoryState(ctx.supabase, assignment.id, (cur) => ({
@@ -995,7 +949,7 @@ export async function executeAutonomousTaskStep(params: {
         notes: [
           ...cur.notes,
           emailAccount
-            ? `Inbox sync (${emailAccount.email_address}): inspected ${fetched} message(s), processed ${processed} new inbound reply(ies), cancelled ${obsoleteFollowupsCancelled} obsolete follow-up(s), escalated ${escalated}.`
+            ? `Inbox sync (${emailAccount.email_address}, ${syncMode}): inspected ${fetched}, processed ${processed} new inbound reply(ies), auto-replied ${autoRepliesSent}, queued ${approvalsQueued} reply approvals, escalated ${escalationsQueued}.`
             : "Inbox sync deferred: no connected Gmail account linked yet.",
         ],
       }));
@@ -1009,10 +963,12 @@ export async function executeAutonomousTaskStep(params: {
         phase: "inbox_monitoring",
         decisionType: emailAccount ? "inbox_synced" : "inbox_skipped_no_oauth",
         stateSnapshot: {
+          syncMode,
           fetched,
           processed,
-          obsoleteFollowupsCancelled,
-          escalated,
+          autoRepliesSent,
+          approvalsQueued,
+          escalationsQueued,
           hasEmailAccount: Boolean(emailAccount),
         },
       });
@@ -1020,10 +976,12 @@ export async function executeAutonomousTaskStep(params: {
       return {
         output: {
           has_email_account: Boolean(emailAccount),
+          sync_mode: syncMode,
           fetched,
           processed,
-          obsolete_followups_cancelled: obsoleteFollowupsCancelled,
-          escalated,
+          auto_replies_sent: autoRepliesSent,
+          approvals_queued: approvalsQueued,
+          escalations_queued: escalationsQueued,
         },
       };
     }

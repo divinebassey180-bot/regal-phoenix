@@ -343,6 +343,8 @@ export function extractGmailMessageDetails(msg: GmailApiMessage): {
   subject: string;
   bodyText: string;
   receivedAt: string;
+  messageIdHeader: string | null;
+  inReplyToHeader: string | null;
 } {
   const headers = msg.payload?.headers ?? [];
   const getHeader = (name: string) =>
@@ -351,6 +353,8 @@ export function extractGmailMessageDetails(msg: GmailApiMessage): {
   const fromRaw = getHeader("From");
   const toRaw = getHeader("To");
   const subject = getHeader("Subject") || "(No subject)";
+  const messageIdHeader = getHeader("Message-ID").trim() || null;
+  const inReplyToHeader = getHeader("In-Reply-To").trim() || null;
 
   let bodyText = "";
   if (msg.payload?.body?.data) {
@@ -374,6 +378,202 @@ export function extractGmailMessageDetails(msg: GmailApiMessage): {
     subject,
     bodyText: bodyText.trim(),
     receivedAt,
+    messageIdHeader,
+    inReplyToHeader,
+  };
+}
+
+export class HistoryIdExpiredError extends GmailProviderError {
+  constructor(message = "Gmail historyId cursor expired; full fallback poll required.") {
+    super(message, 404);
+    this.name = "HistoryIdExpiredError";
+  }
+}
+
+export async function getGmailProfile(params: {
+  accessToken: string;
+}): Promise<{ emailAddress: string; historyId: string | null }> {
+  const res = await fetch(
+    "https://gmail.googleapis.com/gmail/v1/users/me/profile",
+    {
+      headers: { Authorization: `Bearer ${params.accessToken}` },
+    }
+  );
+  const data = (await res.json()) as {
+    emailAddress?: string;
+    historyId?: string | number;
+    error?: { message?: string };
+  };
+  if (!res.ok || !data.emailAddress) {
+    throw new GmailProviderError(
+      data.error?.message || "Failed to fetch Gmail profile",
+      res.status
+    );
+  }
+  return {
+    emailAddress: data.emailAddress.toLowerCase(),
+    historyId: data.historyId !== undefined ? String(data.historyId) : null,
+  };
+}
+
+export async function watchGmailInbox(params: {
+  accessToken: string;
+  topicName: string;
+  labelIds?: string[];
+}): Promise<{ historyId: string; expirationIso: string }> {
+  const res = await fetch(
+    "https://gmail.googleapis.com/gmail/v1/users/me/watch",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${params.accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        topicName: params.topicName,
+        labelIds: params.labelIds ?? ["INBOX"],
+      }),
+    }
+  );
+  const data = (await res.json()) as {
+    historyId?: string | number;
+    expiration?: string | number;
+    error?: { message?: string };
+  };
+  if (!res.ok || !data.historyId || !data.expiration) {
+    throw new GmailProviderError(
+      data.error?.message || "Failed to register Gmail watch subscription",
+      res.status
+    );
+  }
+  const expMs = Number(data.expiration);
+  const expirationIso = Number.isFinite(expMs)
+    ? new Date(expMs).toISOString()
+    : new Date(Date.now() + 6 * 24 * 3600_000).toISOString();
+
+  return {
+    historyId: String(data.historyId),
+    expirationIso,
+  };
+}
+
+export async function stopGmailWatch(params: {
+  accessToken: string;
+}): Promise<void> {
+  const res = await fetch(
+    "https://gmail.googleapis.com/gmail/v1/users/me/stop",
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${params.accessToken}` },
+    }
+  );
+  if (!res.ok && res.status !== 204) {
+    const data = (await res.json().catch(() => ({}))) as {
+      error?: { message?: string };
+    };
+    throw new GmailProviderError(
+      data.error?.message || "Failed to stop Gmail watch subscription",
+      res.status
+    );
+  }
+}
+
+export async function listGmailHistoryMessages(params: {
+  accessToken: string;
+  startHistoryId: string;
+  labelId?: string;
+  maxResults?: number;
+}): Promise<{
+  messageRefs: Array<{ id: string; threadId?: string }>;
+  latestHistoryId: string;
+}> {
+  const url = new URL("https://gmail.googleapis.com/gmail/v1/users/me/history");
+  url.searchParams.set("startHistoryId", params.startHistoryId);
+  url.searchParams.set("historyTypes", "messageAdded");
+  url.searchParams.set("labelId", params.labelId ?? "INBOX");
+  url.searchParams.set("maxResults", String(params.maxResults ?? 25));
+
+  const res = await fetch(url.toString(), {
+    headers: { Authorization: `Bearer ${params.accessToken}` },
+  });
+  const data = (await res.json()) as {
+    history?: Array<{
+      id?: string;
+      messagesAdded?: Array<{ message?: { id?: string; threadId?: string } }>;
+    }>;
+    historyId?: string | number;
+    error?: { message?: string; code?: number };
+  };
+
+  if (res.status === 404) {
+    throw new HistoryIdExpiredError(
+      data.error?.message || "Gmail startHistoryId is no longer valid"
+    );
+  }
+  if (!res.ok) {
+    throw new GmailProviderError(
+      data.error?.message || "Failed to list Gmail history",
+      res.status
+    );
+  }
+
+  const seenIds = new Set<string>();
+  const messageRefs: Array<{ id: string; threadId?: string }> = [];
+  for (const h of data.history ?? []) {
+    for (const added of h.messagesAdded ?? []) {
+      const id = added.message?.id;
+      if (id && !seenIds.has(id)) {
+        seenIds.add(id);
+        messageRefs.push({ id, threadId: added.message?.threadId });
+      }
+    }
+  }
+
+  return {
+    messageRefs,
+    latestHistoryId: data.historyId
+      ? String(data.historyId)
+      : params.startHistoryId,
+  };
+}
+
+export interface DecodedGmailPushPayload {
+  pubsubMessageId: string;
+  emailAddress: string;
+  historyId: string;
+  subscription: string | null;
+}
+
+export function decodePubSubPushNotification(
+  body: unknown
+): DecodedGmailPushPayload {
+  if (!body || typeof body !== "object") {
+    throw new Error("Invalid Pub/Sub push payload.");
+  }
+  const envelope = body as {
+    message?: { data?: string; messageId?: string };
+    subscription?: string;
+  };
+  const pubsubMessageId = envelope.message?.messageId?.trim();
+  const dataB64 = envelope.message?.data?.trim();
+  if (!pubsubMessageId || !dataB64) {
+    throw new Error("Pub/Sub push payload missing message.messageId or message.data.");
+  }
+
+  const decodedText = Buffer.from(dataB64, "base64").toString("utf8");
+  const parsed = JSON.parse(decodedText) as {
+    emailAddress?: string;
+    historyId?: string | number;
+  };
+  if (!parsed.emailAddress || parsed.historyId === undefined) {
+    throw new Error("Decoded Gmail Pub/Sub notification missing emailAddress or historyId.");
+  }
+
+  return {
+    pubsubMessageId,
+    emailAddress: String(parsed.emailAddress).trim().toLowerCase(),
+    historyId: String(parsed.historyId),
+    subscription: envelope.subscription ?? null,
   };
 }
 

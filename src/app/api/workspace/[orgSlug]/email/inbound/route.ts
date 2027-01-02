@@ -2,10 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { requireWorkspaceContext } from "@/server/auth/context";
 import { handleApiError } from "@/server/http/api-response";
 import { inboundEmailActionSchema } from "@/lib/validation/phase5";
-import {
-  processInboundEmail,
-  syncGmailInbox,
-} from "@/server/campaigns/service";
+import { processInboundEmail } from "@/server/campaigns/service";
+import { syncAccountInboxPersistent } from "@/server/email/inbox-monitor";
 import {
   GmailProviderError,
   GoogleOAuthConfigError,
@@ -23,11 +21,11 @@ export async function POST(
     const parsed = inboundEmailActionSchema.parse(body);
 
     if (parsed.mode === "sync_gmail") {
-      const result = await syncGmailInbox(
+      const result = await syncAccountInboxPersistent({
         ctx,
-        parsed.emailAccountId,
-        parsed.maxResults
-      );
+        emailAccountId: parsed.emailAccountId,
+        maxResults: parsed.maxResults,
+      });
       return NextResponse.json(result);
     }
 

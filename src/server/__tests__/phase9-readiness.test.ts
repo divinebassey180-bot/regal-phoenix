@@ -82,6 +82,13 @@ describe("Phase 9 — Production Security, Resilience & Readiness", () => {
         continue;
       }
 
+      if (rel === "src/app/api/webhooks/gmail/push/route.ts") {
+        expect(src, `${rel} must verify GMAIL_PUBSUB_VERIFICATION_TOKEN`).toMatch(
+          /GMAIL_PUBSUB_VERIFICATION_TOKEN/
+        );
+        continue;
+      }
+
       // Service role bypass must never be used in interactive user/workspace API handlers
       expect(src, `${rel} must not use SUPABASE_SERVICE_ROLE_KEY`).not.toMatch(
         /SUPABASE_SERVICE_ROLE_KEY|createServiceRoleClient/

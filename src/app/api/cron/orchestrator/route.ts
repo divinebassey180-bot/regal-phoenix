@@ -4,6 +4,7 @@ import {
   hasServiceRoleKeyConfigured,
 } from "@/lib/supabase/admin";
 import { runAssignmentWorkerLoop } from "@/server/autonomous/orchestrator";
+import { runScheduledInboxMaintenance } from "@/server/email/inbox-monitor";
 
 export const dynamic = "force-dynamic";
 
@@ -36,16 +37,23 @@ export async function GET(request: NextRequest) {
 
   try {
     const adminSupabase = createAdminSupabaseClient();
-    const result = await runAssignmentWorkerLoop({
-      supabase: adminSupabase,
-      maxSteps: 6,
-      timeBudgetMs: 45_000,
-    });
+    const [inboxResult, workerResult] = await Promise.all([
+      runScheduledInboxMaintenance({
+        supabase: adminSupabase,
+        maxAccounts: 15,
+      }),
+      runAssignmentWorkerLoop({
+        supabase: adminSupabase,
+        maxSteps: 6,
+        timeBudgetMs: 42_000,
+      }),
+    ]);
 
     return NextResponse.json({
       ok: true,
       timestamp: new Date().toISOString(),
-      ...result,
+      inboxResult,
+      ...workerResult,
     });
   } catch (err) {
     const message =

@@ -869,11 +869,66 @@ export async function processInboundEmail(
   inboundMessage: OutreachMessageRecord;
   event: EmailEventRecord;
   recommendedDraft: OutreachMessageRecord | null;
+  assignmentId: string | null;
+  duplicate: boolean;
 }> {
   const normalizedFrom = input.fromEmail.trim().toLowerCase();
 
+  // 1. Idempotency / duplicate guard on gmail_message_id
+  if (input.gmailMessageId) {
+    const { data: dupMsg } = await ctx.supabase
+      .from("outreach_messages")
+      .select("*")
+      .eq("organisation_id", ctx.organisation.id)
+      .eq("direction", "inbound")
+      .eq("gmail_message_id", input.gmailMessageId)
+      .maybeSingle();
+
+    if (dupMsg) {
+      const { data: existingEvent } = await ctx.supabase
+        .from("email_events")
+        .select("*")
+        .eq("outreach_message_id", dupMsg.id)
+        .eq("organisation_id", ctx.organisation.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      return {
+        inboundMessage: dupMsg as OutreachMessageRecord,
+        event: existingEvent as EmailEventRecord,
+        recommendedDraft: null,
+        assignmentId: (existingEvent?.assignment_id as string | null) ?? null,
+        duplicate: true,
+      };
+    }
+  }
+
   let matchedLeadId = input.leadId ?? null;
   let matchedProjectId: string | null = null;
+  let matchedCampaignId = input.campaignId ?? null;
+  let matchedCampaignLeadId: string | null = null;
+
+  // 2. Thread-first conversation correlation (matches active threads even from aliases/CCs)
+  if (input.gmailThreadId) {
+    const { data: threadMatch } = await ctx.supabase
+      .from("outreach_messages")
+      .select("project_id, campaign_id, campaign_lead_id, lead_id")
+      .eq("organisation_id", ctx.organisation.id)
+      .eq("gmail_thread_id", input.gmailThreadId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (threadMatch) {
+      matchedLeadId = matchedLeadId ?? threadMatch.lead_id ?? null;
+      matchedCampaignId = matchedCampaignId ?? threadMatch.campaign_id ?? null;
+      matchedCampaignLeadId = threadMatch.campaign_lead_id ?? null;
+      matchedProjectId = threadMatch.project_id ?? null;
+    }
+  }
+
+  // 3. Sender email fallback matching
   if (!matchedLeadId) {
     const { data: leadMatch } = await ctx.supabase
       .from("leads")
@@ -884,12 +939,10 @@ export async function processInboundEmail(
       .maybeSingle();
     if (leadMatch) {
       matchedLeadId = leadMatch.id;
-      matchedProjectId = leadMatch.project_id;
+      matchedProjectId = matchedProjectId ?? leadMatch.project_id;
     }
   }
 
-  let matchedCampaignId = input.campaignId ?? null;
-  let matchedCampaignLeadId: string | null = null;
   let playbookGuidance = "No playbook linked.";
 
   if (matchedLeadId && !matchedCampaignId) {
@@ -905,7 +958,7 @@ export async function processInboundEmail(
       matchedCampaignId = clMatch.campaign_id;
       matchedCampaignLeadId = clMatch.id;
     }
-  } else if (matchedLeadId && matchedCampaignId) {
+  } else if (matchedLeadId && matchedCampaignId && !matchedCampaignLeadId) {
     const { data: clMatch } = await ctx.supabase
       .from("campaign_leads")
       .select("id")
@@ -916,13 +969,28 @@ export async function processInboundEmail(
     matchedCampaignLeadId = clMatch?.id ?? null;
   }
 
+  // 4. Associate conversation with autonomous assignment & playbook
+  let matchedAssignmentId: string | null = null;
   if (matchedCampaignId) {
-    const { data: camp } = await ctx.supabase
-      .from("campaigns")
-      .select("project_id, playbook_id, name, goal")
-      .eq("id", matchedCampaignId)
-      .eq("organisation_id", ctx.organisation.id)
-      .maybeSingle();
+    const [campRes, assignRes] = await Promise.all([
+      ctx.supabase
+        .from("campaigns")
+        .select("project_id, playbook_id, name, goal")
+        .eq("id", matchedCampaignId)
+        .eq("organisation_id", ctx.organisation.id)
+        .maybeSingle(),
+      ctx.supabase
+        .from("autonomous_assignments")
+        .select("id")
+        .eq("organisation_id", ctx.organisation.id)
+        .eq("campaign_id", matchedCampaignId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+    matchedAssignmentId = assignRes.data?.id ?? null;
+    const camp = campRes.data;
     if (camp) {
       matchedProjectId = camp.project_id ?? matchedProjectId;
       if (camp.playbook_id) {
@@ -1032,6 +1100,7 @@ export async function processInboundEmail(
     .insert({
       organisation_id: ctx.organisation.id,
       campaign_id: matchedCampaignId,
+      assignment_id: matchedAssignmentId,
       lead_id: matchedLeadId,
       outreach_message_id: inboundRow.id,
       email_account_id: input.emailAccountId ?? null,
@@ -1043,7 +1112,10 @@ export async function processInboundEmail(
       recommended_action: classification.recommended_action,
       recommended_draft_subject: classification.recommended_draft_subject,
       recommended_draft_body: classification.recommended_draft_body,
-      raw_metadata: { from: normalizedFrom },
+      raw_metadata: {
+        from: normalizedFrom,
+        assignment_id: matchedAssignmentId,
+      },
     })
     .select("*")
     .single();
@@ -1061,8 +1133,44 @@ export async function processInboundEmail(
       .eq("id", matchedCampaignLeadId);
   }
 
+  // Cancel pending obsolete follow-up tasks automatically upon reply
+  if (matchedLeadId) {
+    const { data: cancelledTasks } = await ctx.supabase
+      .from("follow_up_tasks")
+      .update({
+        status: "cancelled",
+        notes: `Cancelled automatically when inbound ${classification.sentiment} reply arrived from ${normalizedFrom}.`,
+      })
+      .eq("organisation_id", ctx.organisation.id)
+      .eq("lead_id", matchedLeadId)
+      .eq("status", "pending")
+      .select("id");
+
+    if (cancelledTasks && cancelledTasks.length > 0) {
+      await ctx.supabase.from("email_events").insert({
+        organisation_id: ctx.organisation.id,
+        campaign_id: matchedCampaignId,
+        assignment_id: matchedAssignmentId,
+        lead_id: matchedLeadId,
+        outreach_message_id: inboundRow.id,
+        email_account_id: input.emailAccountId ?? null,
+        event_type: "follow_up_cancelled",
+        gmail_thread_id: input.gmailThreadId ?? null,
+        raw_metadata: { cancelled_task_ids: cancelledTasks.map((t) => t.id) },
+      });
+    }
+  }
+
+  if (classification.sentiment === "negative" && matchedLeadId) {
+    await ctx.supabase
+      .from("leads")
+      .update({ verification_status: "rejected" })
+      .eq("id", matchedLeadId)
+      .eq("organisation_id", ctx.organisation.id);
+  }
+
   let recommendedDraft: OutreachMessageRecord | null = null;
-  if (matchedCampaignId && matchedLeadId) {
+  if (matchedCampaignId && matchedLeadId && classification.sentiment !== "negative") {
     const { data: draftRow } = await ctx.supabase
       .from("outreach_messages")
       .insert({
@@ -1111,6 +1219,8 @@ export async function processInboundEmail(
     inboundMessage: inboundRow as OutreachMessageRecord,
     event: eventRow as EmailEventRecord,
     recommendedDraft,
+    assignmentId: matchedAssignmentId,
+    duplicate: false,
   };
 }
 
@@ -1137,6 +1247,7 @@ export async function syncGmailInbox(
       .from("outreach_messages")
       .select("id")
       .eq("organisation_id", ctx.organisation.id)
+      .eq("direction", "inbound")
       .eq("gmail_message_id", ref.id)
       .maybeSingle();
     if (existing) continue;
@@ -1153,7 +1264,9 @@ export async function syncGmailInbox(
       gmailMessageId: parsed.gmailMessageId,
       gmailThreadId: parsed.gmailThreadId,
     });
-    events.push(res.event);
+    if (!res.duplicate) {
+      events.push(res.event);
+    }
   }
 
   await ctx.supabase

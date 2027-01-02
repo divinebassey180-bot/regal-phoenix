@@ -14,6 +14,7 @@ import {
   resolveRequestOrigin,
 } from "@/server/email/google-oauth";
 import { getLarkAdapter } from "@/server/integrations/lark";
+import { listWatchSubscriptions } from "@/server/email/inbox-monitor";
 import { listWritingProfiles } from "@/server/writing/service";
 import { CampaignsClient } from "@/components/workspace/CampaignsClient";
 
@@ -44,6 +45,7 @@ export default async function CampaignsModulePage({
     writingProfiles,
     googleOAuth,
     larkStatus,
+    watchSubscriptions,
   ] = await Promise.all([
     listCampaigns(ctx),
     listEmailAccounts(ctx),
@@ -58,6 +60,7 @@ export default async function CampaignsModulePage({
       origin,
     }),
     getLarkAdapter().getStatus(ctx.organisation.id),
+    listWatchSubscriptions(ctx),
   ]);
 
   const canManage = hasPermission(
@@ -83,6 +86,8 @@ export default async function CampaignsModulePage({
       initialCampaigns={campaigns}
       initialEmailAccounts={emailAccounts}
       initialFollowUps={followUps}
+      initialWatchSubscriptions={watchSubscriptions}
+      pubsubConfigured={Boolean(process.env.GMAIL_PUBSUB_TOPIC)}
       projects={projects}
       playbooks={playbooks.map((p) => p.playbook)}
       leads={leads}

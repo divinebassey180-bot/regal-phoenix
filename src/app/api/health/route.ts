@@ -24,6 +24,11 @@ export async function GET() {
   const cronSecretConfigured = Boolean(
     process.env.CRON_SECRET && process.env.CRON_SECRET.length >= 16
   );
+  const gmailPubSubConfigured = Boolean(
+    process.env.GMAIL_PUBSUB_TOPIC &&
+      process.env.GMAIL_PUBSUB_VERIFICATION_TOKEN &&
+      process.env.GMAIL_PUBSUB_VERIFICATION_TOKEN.length >= 16
+  );
 
   let supabaseReachable = false;
   if (supabaseUrl && supabaseAnonKey) {
@@ -66,6 +71,7 @@ export async function GET() {
         searchConfigured,
         serviceRoleConfigured,
         cronSecretConfigured,
+        gmailPubSubConfigured,
       },
     },
     {
