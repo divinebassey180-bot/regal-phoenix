@@ -35,11 +35,11 @@ export function GallerySection({ entries }: { entries: EntryWithRelations[] }) {
           05 / Visual Record
         </p>
         <h2 className="mt-3 font-display text-2xl font-medium tracking-tight text-[#F3EFE6] sm:text-4xl">
-          Media Gallery
+          Media <span className="text-[#E6D5B8]">Gallery</span>
         </h2>
 
         {items.length === 0 ? (
-          <div className="mt-12 border border-[#242426] bg-[#242426]/20 p-10 text-center">
+          <div className="mt-10 rounded-2xl border border-[#242426] bg-[#242426]/25 p-12 text-center">
             <p className="font-display text-sm tracking-[0.14em] text-[#E6D5B8] uppercase">
               Gallery Awaits Media
             </p>
@@ -49,13 +49,13 @@ export function GallerySection({ entries }: { entries: EntryWithRelations[] }) {
             </p>
           </div>
         ) : (
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((item) => (
               <button
                 key={item.media.id}
                 type="button"
                 onClick={() => setActiveItem(item)}
-                className="group relative aspect-[4/3] overflow-hidden border border-[#242426] bg-[#242426]/40 text-left transition-colors hover:border-[#B08D57]/60"
+                className="group relative aspect-[4/3] overflow-hidden rounded-2xl border border-[#242426] bg-[#242426]/40 text-left transition-colors hover:border-[#B08D57]/60"
               >
                 {item.media.media_type === "image" ? (
                   <Image

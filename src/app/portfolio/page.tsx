@@ -25,6 +25,9 @@ export default async function PortfolioArchivePage() {
   );
   const experienceEntries = entries.filter((e) => e.section === "experience");
 
+  const featuredEntry =
+    entries.find((e) => e.is_featured) ?? entries[0] ?? null;
+
   return (
     <div className="min-h-dvh bg-[#0B0B0C] text-[#F3EFE6]">
       <Navbar
@@ -32,7 +35,15 @@ export default async function PortfolioArchivePage() {
         profilePhotoUrl={profile.profile_photo_url}
       />
       <main>
-        <HeroSection profile={profile} />
+        <HeroSection
+          profile={profile}
+          featuredEntry={featuredEntry}
+          counts={{
+            projects: projectEntries.length,
+            achievements: achievementEntries.length,
+            experience: experienceEntries.length,
+          }}
+        />
         <AboutSection profile={profile} />
         <ProjectsSection entries={projectEntries} categories={categories} />
         <AchievementsSection

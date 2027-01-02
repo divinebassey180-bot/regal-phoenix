@@ -44,7 +44,7 @@ export function MediaLightbox({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-4xl border border-[#B08D57]/30 bg-[#0B0B0C]"
+        className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-[#B08D57]/30 bg-[#0B0B0C]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[#B08D57]/20 px-5 py-3.5">

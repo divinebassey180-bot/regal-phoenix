@@ -47,7 +47,7 @@ export function AchievementsSection({
           03 / Chronology
         </p>
         <h2 className="mt-3 font-display text-2xl font-medium tracking-tight text-[#F3EFE6] sm:text-4xl">
-          Achievements &amp; Milestones
+          Achievements <span className="text-[#E6D5B8]">&amp; Milestones</span>
         </h2>
 
         {achievementCategories.length > 0 && (
@@ -55,10 +55,10 @@ export function AchievementsSection({
             <button
               type="button"
               onClick={() => setSelectedCategory("all")}
-              className={`min-h-[44px] border px-4 py-2 text-xs tracking-[0.12em] uppercase transition-colors ${
+              className={`rounded-full px-4 py-1.5 text-xs tracking-[0.1em] uppercase transition-colors ${
                 selectedCategory === "all"
-                  ? "border-[#B08D57] bg-[#B08D57] text-[#0B0B0C] font-medium"
-                  : "border-[#242426] text-[#D8D1C4] hover:border-[#B08D57]/40 hover:text-[#F3EFE6]"
+                  ? "bg-[#B08D57] font-medium text-[#0B0B0C]"
+                  : "border border-[#242426] bg-[#242426]/30 text-[#D8D1C4] hover:border-[#B08D57]/40 hover:text-[#F3EFE6]"
               }`}
             >
               All
@@ -68,10 +68,10 @@ export function AchievementsSection({
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`min-h-[44px] border px-4 py-2 text-xs tracking-[0.12em] uppercase transition-colors ${
+                className={`rounded-full px-4 py-1.5 text-xs tracking-[0.1em] uppercase transition-colors ${
                   selectedCategory === cat.id
-                    ? "border-[#B08D57] bg-[#B08D57] text-[#0B0B0C] font-medium"
-                    : "border-[#242426] text-[#D8D1C4] hover:border-[#B08D57]/40 hover:text-[#F3EFE6]"
+                    ? "bg-[#B08D57] font-medium text-[#0B0B0C]"
+                    : "border border-[#242426] bg-[#242426]/30 text-[#D8D1C4] hover:border-[#B08D57]/40 hover:text-[#F3EFE6]"
                 }`}
               >
                 {cat.name}
@@ -81,7 +81,7 @@ export function AchievementsSection({
         )}
 
         {sorted.length === 0 ? (
-          <div className="mt-12 border border-[#242426] bg-[#242426]/20 p-10 text-center">
+          <div className="mt-10 rounded-2xl border border-[#242426] bg-[#242426]/25 p-12 text-center">
             <p className="font-display text-sm tracking-[0.14em] text-[#E6D5B8] uppercase">
               No Milestones Published Yet
             </p>
@@ -91,11 +91,11 @@ export function AchievementsSection({
             </p>
           </div>
         ) : (
-          <div className="mt-12 divide-y divide-[#242426] border-y border-[#242426]">
+          <div className="mt-10 space-y-4">
             {sorted.map((entry) => (
               <article
                 key={entry.id}
-                className="grid gap-4 py-7 transition-colors hover:bg-[#242426]/15 md:grid-cols-12 md:gap-8 md:px-4"
+                className="group grid items-center gap-4 rounded-2xl border border-[#242426] bg-[#242426]/25 p-6 transition-colors hover:border-[#B08D57]/45 md:grid-cols-12 md:gap-8"
               >
                 <div className="md:col-span-3">
                   <p className="text-xs tracking-[0.14em] text-[#B08D57] uppercase">
@@ -107,58 +107,64 @@ export function AchievementsSection({
                       : "Undated"}
                   </p>
                   {entry.category && (
-                    <p className="mt-1 text-xs text-[#D8D1C4]/70">
+                    <span className="mt-2 inline-block rounded-full border border-[#242426] bg-[#0B0B0C]/70 px-2.5 py-0.5 text-[11px] text-[#D8D1C4]/80">
                       {entry.category.name}
-                    </p>
+                    </span>
                   )}
                 </div>
 
-                <div className="md:col-span-9">
+                <div className="md:col-span-8">
                   <div className="flex flex-wrap items-center gap-3">
                     <button
                       type="button"
                       onClick={() => setActiveEntry(entry)}
                       className="text-left"
                     >
-                      <h3 className="font-display text-lg font-medium text-[#F3EFE6] transition-colors hover:text-[#E6D5B8] sm:text-xl">
+                      <h3 className="font-display text-lg font-medium text-[#F3EFE6] transition-colors group-hover:text-[#E6D5B8] sm:text-xl">
                         {entry.title}
                       </h3>
                     </button>
                     {entry.is_featured && (
-                      <span className="inline-flex items-center gap-1 border border-[#B08D57]/40 bg-[#B08D57]/10 px-2 py-0.5 text-[10px] tracking-[0.14em] text-[#E6D5B8] uppercase">
-                        <Sparkles className="h-2.5 w-2.5" />
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#B08D57]/15 px-2.5 py-0.5 text-[10px] tracking-[0.14em] text-[#E6D5B8] uppercase">
+                        <Sparkles className="h-2.5 w-2.5 text-[#B08D57]" />
                         Featured
                       </span>
                     )}
                   </div>
 
                   {entry.summary && (
-                    <p className="mt-2.5 text-sm leading-relaxed text-[#D8D1C4]/85">
+                    <p className="mt-2 text-sm leading-relaxed text-[#D8D1C4]/85">
                       {entry.summary}
                     </p>
                   )}
 
-                  <div className="mt-4 flex flex-wrap items-center gap-4">
-                    {entry.external_links.map((link, idx) => (
-                      <a
-                        key={`${link.url}-${idx}`}
-                        href={link.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs tracking-[0.1em] text-[#E6D5B8] uppercase transition-colors hover:text-[#B08D57]"
-                      >
-                        {link.label || "Reference"}
-                        <ArrowUpRight className="h-3 w-3" />
-                      </a>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => setActiveEntry(entry)}
-                      className="text-xs font-medium tracking-[0.12em] text-[#B08D57] uppercase transition-colors hover:text-[#E6D5B8]"
-                    >
-                      Inspect Entry
-                    </button>
-                  </div>
+                  {entry.external_links.length > 0 && (
+                    <div className="mt-3 flex flex-wrap items-center gap-4">
+                      {entry.external_links.map((link, idx) => (
+                        <a
+                          key={`${link.url}-${idx}`}
+                          href={link.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs tracking-[0.1em] text-[#E6D5B8] uppercase transition-colors hover:text-[#B08D57]"
+                        >
+                          {link.label || "Reference"}
+                          <ArrowUpRight className="h-3 w-3" />
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex justify-end md:col-span-1">
+                  <button
+                    type="button"
+                    onClick={() => setActiveEntry(entry)}
+                    aria-label={`Inspect ${entry.title}`}
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-[#B08D57]/35 text-[#E6D5B8] transition-colors group-hover:bg-[#B08D57] group-hover:text-[#0B0B0C]"
+                  >
+                    <ArrowUpRight className="h-4 w-4" />
+                  </button>
                 </div>
               </article>
             ))}

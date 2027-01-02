@@ -34,7 +34,7 @@ export function EntryDetailModal({
       onClick={onClose}
     >
       <div
-        className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto border border-[#B08D57]/30 bg-[#0B0B0C] shadow-2xl"
+        className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[#B08D57]/30 bg-[#0B0B0C] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#B08D57]/20 bg-[#0B0B0C]/95 px-6 py-4 backdrop-blur-md">
