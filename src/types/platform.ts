@@ -1297,7 +1297,38 @@ export interface AssignmentExecutionPlan {
   subtasks: PlannedSubtaskSpec[];
 }
 
+export interface AutonomousMemoryEvidenceSource {
+  leadId?: string;
+  company: string;
+  url: string;
+  capturedAt?: string;
+}
+
+export interface AutonomousMemoryDecision {
+  timestamp: string;
+  taskKey: string;
+  decision: string;
+  detail?: string;
+}
+
+export interface AutonomousMemoryErrorEntry {
+  timestamp: string;
+  taskKey: string;
+  attempt: number;
+  error: string;
+  recoverable: boolean;
+  nextRetryAt?: string | null;
+}
+
+export interface AutonomousMemoryRecoveryAttempt {
+  timestamp: string;
+  workerId: string;
+  reason: string;
+  recoveredTaskKeys: string[];
+}
+
 export interface AutonomousAssignmentMemory {
+  instructions: string | null;
   discoveredLeadIds: string[];
   qualifiedLeadIds: string[];
   campaignId: string | null;
@@ -1305,8 +1336,63 @@ export interface AutonomousAssignmentMemory {
   sentMessageIds: string[];
   approvalIds: string[];
   lastSearchProvider: string | null;
+  evidenceSources: AutonomousMemoryEvidenceSource[];
+  decisions: AutonomousMemoryDecision[];
+  completedActions: string[];
+  errors: AutonomousMemoryErrorEntry[];
+  recoveryAttempts: AutonomousMemoryRecoveryAttempt[];
   notes: string[];
   [key: string]: unknown;
+}
+
+export interface OperationalMemorySnapshot {
+  originalInstructions: string | null;
+  taskObjective: string;
+  executionPlan: AssignmentExecutionPlan | Record<string, unknown>;
+  researchFindingsCount: number;
+  qualifiedFindingsCount: number;
+  evidenceAndSources: AutonomousMemoryEvidenceSource[];
+  decisions: AutonomousMemoryDecision[];
+  communicationHistory: {
+    draftedCount: number;
+    sentCount: number;
+    inboundRepliesCount: number;
+    messages: Array<{
+      id: string;
+      direction: string;
+      status: string;
+      recipient_email: string | null;
+      subject: string;
+      sent_at: string | null;
+      gmail_message_id: string | null;
+      gmail_thread_id: string | null;
+      idempotency_key: string | null;
+    }>;
+  };
+  completedActions: Array<{ taskKey: string; title: string; completedAt: string | null }>;
+  outstandingActions: Array<{
+    taskKey: string;
+    title: string;
+    status: string;
+    attemptCount: number;
+    maxAttempts: number;
+    nextRetryAt: string | null;
+  }>;
+  approvalRecords: Array<{
+    id: string;
+    actionType: string;
+    riskCategory: string;
+    status: string;
+    title: string;
+    decidedAt: string | null;
+  }>;
+  errors: AutonomousMemoryErrorEntry[];
+  recoveryAttempts: AutonomousMemoryRecoveryAttempt[];
+  finalResults: {
+    hasFinalReport: boolean;
+    reportLength: number;
+    completedAt: string | null;
+  };
 }
 
 export interface AutonomousAssignmentRecord {
@@ -1328,6 +1414,8 @@ export interface AutonomousAssignmentRecord {
   final_report: string | null;
   error_message: string | null;
   replan_count: number;
+  recovery_attempts?: number;
+  last_recovery_at?: string | null;
   progress_pct: number;
   started_at: string | null;
   completed_at: string | null;
@@ -1354,12 +1442,14 @@ export interface AutonomousTaskRecord {
   status: AutonomousTaskStatus;
   attempt_count: number;
   max_attempts: number;
+  recovery_count?: number;
   scheduled_for: string;
   next_retry_at: string | null;
   worker_id: string | null;
   lease_expires_at: string | null;
   idempotency_key: string | null;
   last_error: string | null;
+  last_error_at?: string | null;
   started_at: string | null;
   completed_at: string | null;
   created_at: string;

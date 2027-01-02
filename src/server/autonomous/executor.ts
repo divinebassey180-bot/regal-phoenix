@@ -28,6 +28,10 @@ import type {
   AssignmentExecutionPlan,
   AutonomousAssignmentMemory,
   AutonomousAssignmentRecord,
+  AutonomousMemoryDecision,
+  AutonomousMemoryErrorEntry,
+  AutonomousMemoryEvidenceSource,
+  AutonomousMemoryRecoveryAttempt,
   AutonomousTaskRecord,
   EmailAccountRecord,
   LeadRecord,
@@ -41,6 +45,7 @@ export function normalizeAssignmentMemory(
 ): AutonomousAssignmentMemory {
   const m = raw ?? {};
   return {
+    instructions: typeof m.instructions === "string" ? m.instructions : null,
     discoveredLeadIds: Array.isArray(m.discoveredLeadIds)
       ? (m.discoveredLeadIds as string[])
       : [],
@@ -57,8 +62,38 @@ export function normalizeAssignmentMemory(
     approvalIds: Array.isArray(m.approvalIds) ? (m.approvalIds as string[]) : [],
     lastSearchProvider:
       typeof m.lastSearchProvider === "string" ? m.lastSearchProvider : null,
+    evidenceSources: Array.isArray(m.evidenceSources)
+      ? (m.evidenceSources as AutonomousMemoryEvidenceSource[])
+      : [],
+    decisions: Array.isArray(m.decisions)
+      ? (m.decisions as AutonomousMemoryDecision[])
+      : [],
+    completedActions: Array.isArray(m.completedActions)
+      ? (m.completedActions as string[])
+      : [],
+    errors: Array.isArray(m.errors)
+      ? (m.errors as AutonomousMemoryErrorEntry[])
+      : [],
+    recoveryAttempts: Array.isArray(m.recoveryAttempts)
+      ? (m.recoveryAttempts as AutonomousMemoryRecoveryAttempt[])
+      : [],
     notes: Array.isArray(m.notes) ? (m.notes as string[]) : [],
   };
+}
+
+export function mergeUniqueEvidenceSources(
+  existing: AutonomousMemoryEvidenceSource[],
+  incoming: AutonomousMemoryEvidenceSource[]
+): AutonomousMemoryEvidenceSource[] {
+  const byKey = new Map<string, AutonomousMemoryEvidenceSource>();
+  for (const item of [...existing, ...incoming]) {
+    if (!item.url) continue;
+    const key = `${item.leadId ?? ""}:${item.url.trim().toLowerCase()}`;
+    if (!byKey.has(key)) {
+      byKey.set(key, item);
+    }
+  }
+  return Array.from(byKey.values()).slice(-60);
 }
 
 export async function buildWorkerWorkspaceContext(
@@ -164,6 +199,8 @@ export async function updateAssignmentMemoryState(
   extraFields?: Partial<{
     campaign_id: string | null;
     replan_count: number;
+    recovery_attempts: number;
+    last_recovery_at: string | null;
     final_report: string | null;
     execution_plan: AssignmentExecutionPlan | Record<string, unknown>;
   }>
@@ -179,6 +216,11 @@ export async function updateAssignmentMemoryState(
   );
   const next = updater(current);
   next.notes = next.notes.slice(-40);
+  next.decisions = next.decisions.slice(-50);
+  next.completedActions = Array.from(new Set(next.completedActions)).slice(-60);
+  next.errors = next.errors.slice(-30);
+  next.recoveryAttempts = next.recoveryAttempts.slice(-25);
+  next.evidenceSources = next.evidenceSources.slice(-60);
 
   await supabase
     .from("autonomous_assignments")
@@ -262,6 +304,7 @@ export async function executeAutonomousTaskStep(params: {
         : extractExplicitUrls(assignment.objective);
 
       const discoveredIds = new Set<string>(memory.discoveredLeadIds);
+      const discoveredEvidence: AutonomousMemoryEvidenceSource[] = [];
       const providersUsed = new Set<string>();
       const queryErrors: string[] = [];
 
@@ -276,6 +319,15 @@ export async function executeAutonomousTaskStep(params: {
           providersUsed.add(res.provider);
           for (const item of res.leads) {
             discoveredIds.add(item.lead.id);
+            const srcUrl = item.lead.email_source || item.lead.website || url;
+            if (srcUrl) {
+              discoveredEvidence.push({
+                leadId: item.lead.id,
+                company: item.lead.company_name,
+                url: srcUrl,
+                capturedAt: new Date().toISOString(),
+              });
+            }
           }
         } catch (err) {
           queryErrors.push(
@@ -297,6 +349,15 @@ export async function executeAutonomousTaskStep(params: {
           providersUsed.add(res.provider);
           for (const item of res.leads) {
             discoveredIds.add(item.lead.id);
+            const srcUrl = item.lead.email_source || item.lead.website;
+            if (srcUrl) {
+              discoveredEvidence.push({
+                leadId: item.lead.id,
+                company: item.lead.company_name,
+                url: srcUrl,
+                capturedAt: new Date().toISOString(),
+              });
+            }
           }
         } catch (err) {
           queryErrors.push(
@@ -316,6 +377,17 @@ export async function executeAutonomousTaskStep(params: {
         ...cur,
         discoveredLeadIds: Array.from(new Set([...cur.discoveredLeadIds, ...leadIdsArray])),
         lastSearchProvider: providerSummary,
+        evidenceSources: mergeUniqueEvidenceSources(cur.evidenceSources, discoveredEvidence),
+        decisions: [
+          ...cur.decisions,
+          {
+            timestamp: new Date().toISOString(),
+            taskKey: task.task_key,
+            decision: "leads_discovered",
+            detail: `Collected ${leadIdsArray.length} candidate(s) via ${providerSummary}`,
+          },
+        ],
+        completedActions: [...cur.completedActions, `${task.task_key}:discovered_${leadIdsArray.length}`],
         notes: [
           ...cur.notes,
           `Research step (${task.task_key}): ${leadIdsArray.length} unique candidate(s) via ${providerSummary}.`,
@@ -780,11 +852,59 @@ export async function executeAutonomousTaskStep(params: {
 
       for (const msg of detail.messages) {
         if (msg.direction !== "outbound") continue;
-        if (msg.status === "sent") {
+        if (msg.status === "sent" || Boolean(msg.gmail_message_id)) {
           sentIds.add(msg.id);
           continue;
         }
-        if (msg.status === "failed" || msg.status === "sending") continue;
+        if (msg.status === "sending") {
+          const updatedMs = Date.parse(msg.updated_at);
+          const isStaleMidSend =
+            Number.isFinite(updatedMs) && Date.now() - updatedMs > 180_000;
+          if (isStaleMidSend && !msg.gmail_message_id) {
+            const recoverKey = `approval:recover-send:${assignment.id}:${msg.id}`;
+            const { data: existingRecoveryApp } = await ctx.supabase
+              .from("autonomous_approval_queue")
+              .select("id")
+              .eq("idempotency_key", recoverKey)
+              .maybeSingle();
+
+            if (!existingRecoveryApp) {
+              const { data: recApp } = await ctx.supabase
+                .from("autonomous_approval_queue")
+                .insert({
+                  organisation_id: ctx.organisation.id,
+                  project_id: assignment.project_id,
+                  assignment_id: assignment.id,
+                  task_id: task.id,
+                  action_type: "escalation_decision",
+                  risk_category: "uncertain_communication",
+                  title: `Verify interrupted send to ${msg.recipient_email ?? "recipient"}`,
+                  summary:
+                    "Previous worker timed out while Gmail send lock was held. Verify Gmail Sent folder to avoid duplicate send before confirming retry.",
+                  payload: {
+                    outreach_message_id: msg.id,
+                    campaign_id: campaignId,
+                    lead_id: msg.lead_id,
+                    email_account_id: emailAccount?.id ?? null,
+                    recipient_email: msg.recipient_email,
+                    subject: msg.subject,
+                    body_preview: msg.body_text.slice(0, 600),
+                  },
+                  status: "pending",
+                  requested_by: ctx.user.id,
+                  idempotency_key: recoverKey,
+                })
+                .select("id")
+                .maybeSingle();
+              if (recApp?.id) {
+                approvalIds.add(recApp.id);
+                queuedApprovalsNow += 1;
+              }
+            }
+          }
+          continue;
+        }
+        if (msg.status === "failed") continue;
 
         const lead = msg.lead_id ? leadMap.get(msg.lead_id) : undefined;
         if (!lead) continue;
@@ -893,6 +1013,19 @@ export async function executeAutonomousTaskStep(params: {
         ...cur,
         sentMessageIds: Array.from(sentIds),
         approvalIds: Array.from(approvalIds),
+        decisions: [
+          ...cur.decisions,
+          {
+            timestamp: new Date().toISOString(),
+            taskKey: task.task_key,
+            decision: "outreach_evaluated",
+            detail: `Sent ${sentNow}, queued ${queuedApprovalsNow}, skipped ${skipped}`,
+          },
+        ],
+        completedActions: [
+          ...cur.completedActions,
+          `${task.task_key}:sent_${sentNow}_queued_${queuedApprovalsNow}`,
+        ],
         notes: [
           ...cur.notes,
           `Outreach policy gate: sent ${sentNow}, pushed ${gmailDraftsSynced} Gmail draft(s), queued ${queuedApprovalsNow} approval(s), skipped ${skipped}.`,

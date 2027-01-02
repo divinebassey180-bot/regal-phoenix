@@ -9,6 +9,7 @@ import {
 import {
   cancelAutonomousAssignment,
   getAssignmentDetail,
+  recoverInterruptedAssignment,
   runAssignmentWorkerLoop,
 } from "@/server/autonomous/orchestrator";
 
@@ -43,6 +44,45 @@ export async function POST(
         parsed.reason
       );
       return NextResponse.json({ assignment });
+    }
+
+    if (parsed.action === "recover_interrupted") {
+      const recRes = await recoverInterruptedAssignment(
+        ctx,
+        assignmentId,
+        parsed.reason
+      );
+      const refreshed = await getAssignmentDetail(ctx, assignmentId);
+      const hasMoreWork = refreshed.tasks.some((t) =>
+        ["pending", "ready"].includes(t.status)
+      );
+      if (hasMoreWork && refreshed.assignment.status !== "cancelled") {
+        after(async () => {
+          try {
+            const workerSupabase = hasServiceRoleKeyConfigured()
+              ? createAdminSupabaseClient()
+              : ctx.supabase;
+            await runAssignmentWorkerLoop({
+              supabase: workerSupabase,
+              assignmentId,
+              organisationId: ctx.organisation.id,
+              maxSteps: 4,
+              timeBudgetMs: 42_000,
+              preloadedCtx: hasServiceRoleKeyConfigured() ? undefined : ctx,
+            });
+          } catch (bgErr) {
+            console.error(
+              "Recovery continuation error:",
+              bgErr instanceof Error ? bgErr.message : bgErr
+            );
+          }
+        });
+      }
+      return NextResponse.json({
+        recoveredTaskKeys: recRes.recoveredTaskKeys,
+        workerResult: recRes.workerResult,
+        ...refreshed,
+      });
     }
 
     if (parsed.action === "replan") {

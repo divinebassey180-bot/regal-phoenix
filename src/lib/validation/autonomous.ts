@@ -34,6 +34,11 @@ export const assignmentActionSchema = z.discriminatedUnion("action", [
     action: z.literal("replan"),
     reason: z.string().trim().min(3).max(1000).optional(),
   }),
+  z.object({
+    action: z.literal("recover_interrupted"),
+    maxSteps: z.number().int().min(1).max(8).optional().default(3),
+    reason: z.string().trim().max(500).optional(),
+  }),
 ]);
 
 export const decideApprovalSchema = z.object({

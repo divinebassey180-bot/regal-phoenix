@@ -27,6 +27,7 @@ import type {
   AutonomousTaskRecord,
   AutonomyPolicyRecord,
   EmailAccountRecord,
+  OperationalMemorySnapshot,
   PlaybookRecord,
   Project,
 } from "@/types/platform";
@@ -120,6 +121,8 @@ export function AutonomousConsoleClient({
   const [checkpoints, setCheckpoints] = useState<AutonomousTaskCheckpointRecord[]>(
     []
   );
+  const [operationalSnapshot, setOperationalSnapshot] =
+    useState<OperationalMemorySnapshot | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -202,6 +205,9 @@ export function AutonomousConsoleClient({
         }
         setTasks(data.tasks ?? []);
         setCheckpoints(data.checkpoints ?? []);
+        if (data.operationalSnapshot) {
+          setOperationalSnapshot(data.operationalSnapshot);
+        }
       } finally {
         setLoadingDetail(false);
       }
@@ -227,6 +233,9 @@ export function AutonomousConsoleClient({
       }
       setTasks(data.tasks ?? []);
       setCheckpoints(data.checkpoints ?? []);
+      if (data.operationalSnapshot) {
+        setOperationalSnapshot(data.operationalSnapshot);
+      }
     })();
     return () => {
       cancelled = true;
@@ -298,7 +307,7 @@ export function AutonomousConsoleClient({
 
   async function handleAssignmentAction(
     assignmentId: string,
-    action: "run_step" | "resume" | "cancel" | "replan"
+    action: "run_step" | "resume" | "cancel" | "replan" | "recover_interrupted"
   ) {
     setFeedback(null);
     setBusyAction(`${action}:${assignmentId}`);
@@ -309,7 +318,9 @@ export function AutonomousConsoleClient({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(
-            action === "run_step" || action === "resume"
+            action === "run_step" ||
+              action === "resume" ||
+              action === "recover_interrupted"
               ? { action, maxSteps: 3 }
               : { action }
           ),
@@ -327,6 +338,7 @@ export function AutonomousConsoleClient({
       }
       if (data.tasks) setTasks(data.tasks);
       if (data.checkpoints) setCheckpoints(data.checkpoints);
+      if (data.operationalSnapshot) setOperationalSnapshot(data.operationalSnapshot);
       await fetchOverview();
 
       setFeedback({
@@ -334,7 +346,9 @@ export function AutonomousConsoleClient({
         text:
           action === "cancel"
             ? "Assignment cancelled cleanly."
-            : `Worker executed ${data.workerResult?.stepsExecuted ?? 0} step(s).`,
+            : action === "recover_interrupted"
+              ? `Recovered interrupted tasks (${(data.recoveredTaskKeys ?? []).length}) & ran ${data.workerResult?.stepsExecuted ?? 0} step(s).`
+              : `Worker executed ${data.workerResult?.stepsExecuted ?? 0} step(s).`,
       });
     } catch (err) {
       setFeedback({
@@ -1055,6 +1069,29 @@ export function AutonomousConsoleClient({
                               : "Run Next Steps"}
                           </button>
 
+                          {(selectedAssignment.status === "failed" ||
+                            tasks.some(
+                              (t) =>
+                                t.status === "failed" || t.status === "running"
+                            )) && (
+                            <button
+                              type="button"
+                              disabled={Boolean(busyAction)}
+                              onClick={() =>
+                                void handleAssignmentAction(
+                                  selectedAssignment.id,
+                                  "recover_interrupted"
+                                )
+                              }
+                              className="inline-flex min-h-[44px] items-center gap-1.5 border border-amber-500/45 bg-amber-950/35 px-3.5 py-2 text-[11px] font-medium tracking-[0.1em] text-amber-200 uppercase disabled:opacity-50"
+                            >
+                              <RefreshCw className="h-3.5 w-3.5" />
+                              {busyAction?.startsWith("recover_interrupted:")
+                                ? "Recovering..."
+                                : "Recover & Resume"}
+                            </button>
+                          )}
+
                           <button
                             type="button"
                             disabled={Boolean(busyAction)}
@@ -1222,6 +1259,88 @@ export function AutonomousConsoleClient({
                       <pre className="mt-3 max-h-[60dvh] overflow-y-auto whitespace-pre-wrap font-sans text-xs leading-relaxed text-[var(--ivory)]/90">
                         {selectedAssignment.final_report}
                       </pre>
+                    </div>
+                  )}
+
+                  {/* Persistent Operational Memory & Recovery Diagnostics */}
+                  {operationalSnapshot && (
+                    <div className="space-y-3 border border-[var(--charcoal)] bg-[var(--obsidian)]/60 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="text-[11px] font-medium tracking-[0.16em] text-[var(--champagne)] uppercase">
+                          Operational Memory & Recovery Diagnostics
+                        </h4>
+                        <span className="text-[11px] text-[var(--muted-ivory)]/70">
+                          {operationalSnapshot.completedActions.length} completed ·{" "}
+                          {operationalSnapshot.outstandingActions.length} remaining ·{" "}
+                          {operationalSnapshot.recoveryAttempts.length} recovery
+                          attempt(s)
+                        </span>
+                      </div>
+
+                      {operationalSnapshot.originalInstructions && (
+                        <div className="border border-[var(--charcoal)]/70 bg-[var(--charcoal)]/20 p-2.5 text-xs text-[var(--muted-ivory)]">
+                          <span className="text-[10px] tracking-[0.12em] text-[var(--antique-gold)] uppercase">
+                            Original Instructions:{" "}
+                          </span>
+                          {operationalSnapshot.originalInstructions}
+                        </div>
+                      )}
+
+                      <div className="grid gap-3 sm:grid-cols-3 text-xs">
+                        <div className="border border-[var(--charcoal)]/70 bg-[var(--charcoal)]/15 p-2.5">
+                          <div className="text-[10px] tracking-[0.12em] text-[var(--muted-ivory)]/65 uppercase">
+                            Evidence & Sources
+                          </div>
+                          <div className="mt-1 font-medium text-[var(--ivory)]">
+                            {operationalSnapshot.evidenceAndSources.length}{" "}
+                            verified reference(s)
+                          </div>
+                          {operationalSnapshot.evidenceAndSources.slice(0, 3).map((src, i) => (
+                            <p
+                              key={`${src.url}-${i}`}
+                              className="mt-1 truncate text-[11px] text-[var(--champagne)]/85"
+                            >
+                              {src.company}: {src.url}
+                            </p>
+                          ))}
+                        </div>
+
+                        <div className="border border-[var(--charcoal)]/70 bg-[var(--charcoal)]/15 p-2.5">
+                          <div className="text-[10px] tracking-[0.12em] text-[var(--muted-ivory)]/65 uppercase">
+                            Decisions & Comms
+                          </div>
+                          <div className="mt-1 font-medium text-[var(--ivory)]">
+                            {operationalSnapshot.decisions.length} decision(s) ·{" "}
+                            {operationalSnapshot.communicationHistory.sentCount}{" "}
+                            sent
+                          </div>
+                          <p className="mt-1 text-[11px] text-[var(--muted-ivory)]/70">
+                            {operationalSnapshot.communicationHistory.draftedCount}{" "}
+                            draft(s) ·{" "}
+                            {
+                              operationalSnapshot.communicationHistory
+                                .inboundRepliesCount
+                            }{" "}
+                            inbound reply(ies)
+                          </p>
+                        </div>
+
+                        <div className="border border-[var(--charcoal)]/70 bg-[var(--charcoal)]/15 p-2.5">
+                          <div className="text-[10px] tracking-[0.12em] text-[var(--muted-ivory)]/65 uppercase">
+                            Errors & Recovery Log
+                          </div>
+                          <div className="mt-1 font-medium text-[var(--ivory)]">
+                            {operationalSnapshot.errors.length} error(s) ·{" "}
+                            {operationalSnapshot.recoveryAttempts.length}{" "}
+                            recovery
+                          </div>
+                          {operationalSnapshot.errors.length > 0 && (
+                            <p className="mt-1 truncate text-[11px] text-amber-300">
+                              Latest: {operationalSnapshot.errors.at(-1)?.error}
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   )}
 
